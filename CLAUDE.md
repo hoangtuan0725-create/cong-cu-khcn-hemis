@@ -88,7 +88,7 @@ Mỗi màn mới phải có mẫu cho Tuấn duyệt; giữ giao diện **gọn,
 - Quét và báo thiếu trường trước; sửa trên KHCN rồi quét lại, **đẩy một lần**, không đẩy lắt nhắt.
 - Tên tạp chí sửa ở nguồn (KHCN); bản HEMIS đồng bộ theo KHCN.
 - Kỷ yếu ISI/Scopus: giữ cách nhập năm 2025 (Kỷ yếu, TN 03). Kỷ yếu Hội nghị KH thường niên ĐHTL thuộc danh mục HĐGSNN ngành Thủy lợi → TN 01.
-- Thống kê KHCN giữ cách tính của hệ thống: một bài tính cho **mọi đơn vị có tác giả**. Ngoài ra cho chọn: tính cho đơn vị của **tác giả thứ nhất**, của **tác giả liên hệ**, của tác giả thứ nhất hoặc liên hệ (Tuấn yêu cầu 02/12; vai trò đó ngoài trường thì bài không vào đơn vị nào, bảng ghi số bài này), chia đều theo tác giả trong trường hoặc theo tổng tác giả. Tên loại ở từng bài và trong danh sách 14 loại KHCN có thể khác nhau ("SCIE" / "Tạp chí SCIE"): `lmOf()` gộp về một cột.
+- Thống kê KHCN giữ cách tính của hệ thống: một bài tính cho **mọi đơn vị có tác giả**. Ngoài ra cho chọn chia đều theo tác giả trong trường hoặc theo tổng tác giả. Tính theo tác giả thứ nhất / liên hệ: đã có ở **Bộ lọc → Vai trò của tác giả** (không thêm lựa chọn trùng). Tên loại ở từng bài và trong danh sách 14 loại KHCN có thể khác nhau ("SCIE" / "Tạp chí SCIE"): `lmOf()` gộp về một cột.
 - Công cụ chỉ lo dữ liệu thuộc thẩm quyền P9; biến của phòng khác (GQĐ, thu KHCN, người học) nhập tay.
 - Mã bài HEMIS: `BBKH{năm}-{số tiếp theo}`, gán lúc đẩy. Nhận diện trùng theo tên bài chuẩn hoá (bỏ dấu, chỉ giữ chữ và số, hỗ trợ Unicode).
 - Đơn vị của cán bộ lấy theo bộ môn hiện tại trên KHCN. Cán bộ thuộc nhiều đơn vị thì ưu tiên đơn vị chuyên môn hơn Ban Giám hiệu, đoàn thể.

@@ -37,11 +37,7 @@ const DIMS = [
 ];
 const DMf = id => DIMS.find(d => d[0] === id);
 const MS = [['n', 'Số bài'], ['gio', 'Giờ KH'], ['tien', 'Tiền hỗ trợ (đ)'], ['hdp', 'Điểm HĐCD'], ['ifa', 'IF trung bình']];
-const CM = [['whole', 'Mỗi đơn vị có tác giả tính 1 bài (như KHCN)'], ['first', 'Tính cho đơn vị của tác giả thứ nhất'], ['corr', 'Tính cho đơn vị của tác giả liên hệ'], ['fc', 'Tính cho đơn vị của tác giả thứ nhất hoặc liên hệ'], ['frT', 'Chia đều theo tác giả trong trường'], ['frA', 'Chia đều theo tổng số tác giả']];
-/* cach tinh theo vai tro (Tuan yeu cau 02/12): bai tinh cho don vi cua tac gia thu nhat / lien he; vai tro do la nguoi ngoai truong thi bai khong vao don vi nao */
-const CMR = { first: x => x.first, corr: x => x.corr, fc: x => x.first || x.corr };
-const CMN = { first: 'tác giả thứ nhất', corr: 'tác giả liên hệ', fc: 'tác giả thứ nhất hoặc liên hệ' };
-let nOut = 0;
+const CM = [['whole', 'Mỗi đơn vị có tác giả tính 1 bài (như KHCN)'], ['frT', 'Chia đều theo tác giả trong trường'], ['frA', 'Chia đều theo tổng số tác giả']];
 /* gop ten loai: danh sach 14 loai cua KHCN va ten loai ghi o tung bai co the khac nhau (vd "SCIE" va "Tap chi SCIE") */
 const core = v => norm(v).replace(/^(baibao)?(tren)?tapchi/, '');
 const lmOf = v => {
@@ -59,7 +55,9 @@ const PRE = [
 /* Moi bang mot bo loc rieng */
 const FP = filter('tonghop'), F1 = filter('mot');
 const PV0 = { rows: ['khoa'], cols: ['y', 'l'], ms: ['n'], tot: true, yF: 0, yT: 0, cm: 'whole', sort: 'name', hz: false };
+const PV0cm = c => ['whole', 'frT', 'frA'].includes(c) ? c : 'whole';
 const PV = Object.assign({ rows: ['khoa'], cols: ['y', 'l'], ms: ['n'], tot: true, yF: 0, yT: 0, cm: 'whole', sort: 'name', hz: false, tpl: B0, tc: clone(TPL0) }, pref('pv', {}));
+PV.cm = PV0cm(PV.cm);
 const savePV = () => setPref('pv', PV);
 const S1 = String.fromCharCode(31), S2 = String.fromCharCode(30), TOT = 'Tổng';
 const cart = arrs => arrs.reduce((acc, vs) => { const o = []; acc.forEach(p => vs.forEach(v => o.push(p.concat([v])))); return o; }, [[]]);
@@ -79,10 +77,8 @@ const pvCalc = () => {
   const val = (d, a, x) => d[2] === 2 ? tcs.filter(c => artOK(a, c) && (!x || !needA(c) || aOK(x, c))).map(c => c.name) : d[3](a, x);
   const M = new Map();
   const add = (k, w, a, ai) => { let c = M.get(k); if (!c) { c = { n: 0, gio: 0, tien: 0, hdp: 0, ifs: 0, ifn: 0, ids: [], last: -1 }; M.set(k, c); } c.n += w; c.gio += w * a.gioN; c.tien += w * a.tienN; c.hdp += w * a.hdp; if (a.iff > 0) { c.ifs += w * a.iff; c.ifn += w; } if (c.last !== ai) { c.ids.push(ai); c.last = ai; } };
-  const cmR = CMR[PV.cm]; nOut = 0;
   base.forEach((a, ai) => {
-    const units = au ? a.authors.filter(x => aOK(x, G) && (!cmR || cmR(x))) : [null];
-    if (!units.length) { if (au && cmR && !a.authors.some(x => x.tlu && cmR(x))) nOut++; return; }
+    const units = au ? a.authors.filter(x => aOK(x, G)) : [null]; if (!units.length) return;
     const den = !au ? 0 : PV.cm === 'frT' ? a.nTlu : PV.cm === 'frA' ? a.nAll : 0;
     const done = new Set();
     units.forEach(x => {
@@ -166,7 +162,6 @@ const pvTable = () => {
   const notes = [];
   if (PV.cols.includes('l') || PV.rows.includes('l')) notes.push(D.loai && D.loai.length ? 'Loại công bố theo đúng ' + D.loai.length + ' loại trên KHCN.' : 'Chưa đọc được danh sách loại công bố của KHCN nên chỉ hiện loại có bài.');
   if (au && PV.cm === 'whole') notes.push('Bài có tác giả ở nhiều đơn vị được tính cho mỗi đơn vị, nên cộng các dòng con có thể lớn hơn dòng cha.');
-  if (au && CMR[PV.cm]) notes.push('Mỗi bài tính cho đơn vị của ' + CMN[PV.cm] + '.' + (nOut ? ' ' + nOut + ' bài có ' + CMN[PV.cm] + ' ngoài trường hoặc chưa rõ nên không vào đơn vị nào.' : ''));
   const info = '<span><b>' + flat.length.toLocaleString('vi-VN') + ' dòng × ' + cells.length + ' cột</b> · tính từ ' + base.length.toLocaleString('vi-VN') + ' bài, năm ' + Math.min(PV.yF, PV.yT) + '–' + Math.max(PV.yF, PV.yT) + '</span>' +
     (rD.length > 1 ? '<button class="lnk" data-open-all>Mở hết các dòng</button><button class="lnk" data-fold>Thu gọn về cấp 1</button>' : '') + (notes.length ? '<span>' + esc(notes.join(' ')) + '</span>' : '');
   return { table: h + (vis.length > MAXR ? '<div class="more">Chỉ hiện ' + MAXR + ' dòng đầu. Bấm Excel để lấy đủ.</div>' : ''), info };
@@ -174,7 +169,7 @@ const pvTable = () => {
 
 /* ===== Bang mot chieu ===== */
 const GB = [['khoa', 'Khoa / đơn vị'], ['bm', 'Bộ môn'], ['cb', 'Cán bộ'], ['l', 'Loại công bố'], ['grp', 'Nhóm chỉ số'], ['y', 'Năm'], ['j', 'Tạp chí'], ['q', 'Xếp hạng Q'], ['hd', 'Ngành HĐCD'], ['st', 'Trạng thái duyệt']];
-const one = { gb: pref('mot.gb', 'khoa'), cm: pref('mot.cm', 'whole'), lines: [] };
+const one = { gb: pref('mot.gb', 'khoa'), cm: PV0cm(pref('mot.cm', 'whole')), lines: [] };
 const oneHtml = () => {
   const G = comp(F1.spec), role = G.role;
   const Ls = D.stats.arts.filter(a => artOK(a, G));
@@ -184,7 +179,7 @@ const oneHtml = () => {
     if (gb === 'khoa' || gb === 'bm' || gb === 'cb') {
       const kf = x => gb === 'khoa' ? x.khoa : gb === 'bm' ? x.bm + ' (' + x.khoa + ')' : x.n + (x.u ? ' <' + x.u + '>' : '') + ' – ' + x.khoa;
       const qual = a.authors.filter(x => aOK(x, G));
-      if (cm === 'whole' || CMR[cm]) new Set(qual.filter(x => !CMR[cm] || CMR[cm](x)).map(kf)).forEach(k => addT(k, a, 1));
+      if (cm === 'whole') new Set(qual.map(kf)).forEach(k => addT(k, a, 1));
       else { const den = cm === 'frT' ? a.authors.filter(x => x.tlu && roleOK(x, role)).length : a.authors.filter(x => roleOK(x, role)).length; if (den) qual.forEach(x => addT(kf(x), a, 1 / den)); }
     } else { const F = FIELDS.find(f => f[0] === gb); addT(String(F ? F[2](a) : ''), a, 1); }
   });
