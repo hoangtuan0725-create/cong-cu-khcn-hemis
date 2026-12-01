@@ -20,6 +20,8 @@ module.exports = async ({ pg, APP, shot, idle, ok }) => {
   ok(/6\.2\.1/.test(await pg.locator(S('tongquan') + ' [data-blk="tq.tt83"]').innerText()), 'khối Chỉ số TT 83 rút gọn có 6.1, 6.2.1, 6.2.2');
   const viec = await pg.locator(S('tongquan') + ' .todo li').allInnerTexts();
   ok(viec.length >= 2 && viec.some(t => /thay đổi chờ đẩy/.test(t)), 'Việc cần làm liệt kê việc tồn (' + viec.length + ' việc)');
+  const dc = (await pg.locator(S('tongquan') + ' [data-blk="tq.doichieu"]').innerText()).replace(/\s+/g, ' ');
+  ok(/Nhiệm vụ KHCN \(đề tài\) \d+ \d+ Khớp/.test(dc) && /Bài báo \(trong nước \+ quốc tế\) \d+ \d+ Khớp/.test(dc) && /Giải pháp hữu ích \d+ \d+ Khớp/.test(dc) && /Sách chuyên khảo — 1/.test(dc), 'Đối chiếu Bàn làm việc: nhiệm vụ, bài báo, giải pháp hữu ích khớp; sách chỉ có số HEMIS (' + dc.slice(0, 160) + ')');
   await shot('22 Quét dữ liệu tổng quan');
   /* bam viec "loi chan" cua de tai: mo Day HEMIS, loai De tai, buoc 2 */
   const dtTodo = pg.locator(S('tongquan') + ' .todo li', { hasText: 'đề tài có lỗi chặn' }).locator('[data-go]');

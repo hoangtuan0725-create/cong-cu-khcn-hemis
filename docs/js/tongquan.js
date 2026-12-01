@@ -3,7 +3,7 @@
 import { esc, norm, MAP, nf, fmtTime } from './core.js';
 import { icon, pill, screenHtml, blk, regBlk, toast, $ } from './ui.js';
 import { pref, setPref } from './store.js';
-import { D, scan, loadHemis, loadNv } from './data.js';
+import { D, scan, loadHemis, loadNv, loadDash } from './data.js';
 import { setting } from './caidat.js';
 import * as DB from './dongbo.js';
 import { guide } from './huongdan.js';
@@ -58,6 +58,7 @@ const scr = {
     regBlk('tq.nam', { scr: 'tongquan', kind: 'info', title: 'Theo năm', render: () => scr.render() });
     regBlk('tq.tt83', { scr: 'tongquan', kind: 'info', title: 'Chỉ số TT 83', render: () => scr.render() });
     regBlk('tq.viec', { scr: 'tongquan', kind: 'info', title: 'Việc cần làm', render: () => scr.render() });
+    regBlk('tq.doichieu', { scr: 'tongquan', kind: 'info', title: 'Đối chiếu Bàn làm việc HEMIS', render: () => scr.render() });
     const ys = $('[data-tq-yr]', el); ys.value = yr;
     ys.onchange = () => { yr = +ys.value; setPref('tq.year', yr); syncYears(); scr.render(); };
     el.addEventListener('click', e => {
@@ -111,10 +112,28 @@ const scr = {
     if (!DB.connected()) L.push(todo('mut', 'Chưa nối <b>Google Sheet dùng chung</b>: số liệu nhập tay chỉ lưu trên máy này', 'Cài đặt', '#caidat'));
     const viec = L.length ? '<ul class="todo">' + L.join('') + '</ul>' : '<div class="card-b muted">' + icon('check') + ' Không có việc gì tồn đọng.</div>';
     body.innerHTML = errHtml + bar + cards + '<div class="grid2">' + blk('tq.nam', 'Theo năm', nam) + blk('tq.tt83', 'Chỉ số TT 83 năm ' + T83.ttYear(), tt) + '</div>' +
-      '<div style="margin-top:16px">' + blk('tq.viec', 'Việc cần làm', viec) + '</div>';
+      '<div class="grid2">' + blk('tq.viec', 'Việc cần làm', viec) + blk('tq.doichieu', 'Đối chiếu Bàn làm việc HEMIS', doiChieu()) + '</div>';
   }
 };
 export default scr;
+
+/* Doi chieu: so cong cu doc duoc tu HEMIS (GetData, moi nam) canh so tren Ban lam viec HEMIS. Lech nghia la cong cu doc thieu/thua. */
+const doiChieu = () => {
+  const B = D.dash; if (!B) return '<div class="card-b muted">Chưa lấy số Bàn làm việc. Bấm “Quét KHCN và HEMIS”.</div>';
+  const f = (c, re) => { const x = (B[c] || []).find(o => re.test(o.label)); return x ? x.val : null; };
+  const lo = x => String(x.loaI_GIAI_PHAP || '').padStart(2, '0'), sc = D.hemis && D.hemis.sc, nv = D.nv && D.nv.list, H = D.hemis && D.hemis.list;
+  const capN = c => nv ? nv.filter(x => x.phaN_CAP_NHIEM_VU === c).length : null;
+  const tin = f(1, /trong nước/i), tqt = f(1, /quốc tế/i);
+  const rows = [['Nhiệm vụ KHCN (đề tài)', nv ? nv.length : null, f(1, /nhiệm vụ/i)]]
+    .concat(['01', '02', '03', '04', '05'].map((c, i) => ['· ' + ((B[2] || [])[i] || {}).label, capN(c), ((B[2] || [])[i] || {}).val, 1]).filter(r => r[2] != null))
+    .concat([['Bài báo (trong nước + quốc tế)', H ? H.length : null, tin == null && tqt == null ? null : (tin || 0) + (tqt || 0)],
+      ['Bằng sáng chế', sc ? sc.filter(x => lo(x) === '01').length : null, f(13, /^sáng chế/i)], ['Giải pháp hữu ích', sc ? sc.filter(x => lo(x) === '02').length : null, f(13, /giải pháp hữu ích/i)],
+      ['Sách chuyên khảo', null, f(14, /chuyên khảo/i), 0, 'Công cụ chưa đọc phân hệ Sách']]);
+  const m = (a, b, note) => a == null || b == null ? pill('mut', note || 'Chưa đủ số', '') : a === b ? pill('ok', 'Khớp') : pill('warn', 'Lệch ' + Math.abs(a - b));
+  return '<div class="tw"><table class="tbl"><thead><tr><th>Toàn bộ dữ liệu của Trường</th><th class="num">Công cụ đọc</th><th class="num">Bàn làm việc</th><th>Khớp</th></tr></thead><tbody>' +
+    rows.map(([t, a, b, sub, note]) => '<tr' + (sub ? ' class="muted"' : '') + '><td>' + esc(t) + '</td><td class="num">' + (a == null ? '—' : a.toLocaleString('vi-VN')) + '</td><td class="num">' + (b == null ? '—' : b.toLocaleString('vi-VN')) + '</td><td>' + m(a, b, note) + '</td></tr>').join('') + '</tbody></table></div>' +
+    '<div class="more">Bàn làm việc đếm mọi năm. Lệch nghĩa là công cụ đọc thiếu hoặc thừa so với HEMIS' + (tin != null ? ' (Bàn làm việc: trong nước ' + tin + ', quốc tế ' + tqt + ')' : '') + '. Lấy lúc ' + fmtTime(B.at) + '.</div>';
+};
 
 /* Nam bao cao dung chung: doi nam o day thi cac man Day HEMIS, Chi so TT 83 cung theo */
 const syncYears = () => { ['detai', 'tstt'].forEach(id => kind(id).setYear(yr)); T83.setYear(yr); };
@@ -128,6 +147,7 @@ async function run() {
   await step('HEMIS (đề tài)', () => loadNv());
   await step('Đề tài KHCN', () => kind('detai').scan());
   await step('Tài sản trí tuệ KHCN', () => kind('tstt').scan());
+  await step('Bàn làm việc HEMIS', () => loadDash());
   going = false;
   toast(errs.length ? 'Quét xong, có ' + errs.length + ' phần lỗi' : 'Đã quét xong KHCN và HEMIS năm ' + yr, errs.length ? 'err' : '');
   scr.render();
