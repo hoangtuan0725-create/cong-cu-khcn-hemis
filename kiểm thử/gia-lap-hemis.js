@@ -159,6 +159,12 @@ print(json.dumps({'sheets': wb.sheetnames, 'rows': ws.max_row, 'w': ws.column_di
   await pg.waitForSelector(D + ' [data-dt-scan]'); await pg.selectOption(D + ' [data-dt-yr]', '2026');
   await pg.click(D + ' [data-dt-scan]'); await pg.waitForTimeout(300); await idle();
   await pg.waitForFunction(() => /KHCN \d+/.test(document.querySelector('[data-scr="day"] [data-sub]').textContent), null, { timeout: 30000 });
+  /* buoc 2 Kiem tra: liet ke de tai co canh bao, loi chan; bam buoc 3 de quay lai bang day */
+  await pg.click(D + ' .steps [data-step="2"]'); await pg.waitForSelector(D + ' [data-blk="day.kt.detai"]');
+  const kt = (await pg.locator(D + ' [data-blk="day.kt.detai"]').innerText()).replace(/\s+/g, ' ');
+  ok(/Cần xem trước khi đẩy \(\d+\)/.test(kt) && /Cần chọn cơ quan chủ quản/.test(kt) && /Cần chọn UBND tỉnh/.test(kt) && /Sang bước 3/.test(await pg.locator(D + ' [data-foot]').innerText()), 'đề tài bước 2 Kiểm tra: liệt kê đề tài cần chọn cơ quan chủ quản / UBND tỉnh, chân màn có nút Sang bước 3');
+  await shot('16a Đề tài bước Kiểm tra');
+  await pg.click(D + ' [data-foot] [data-step="3"]'); await pg.waitForSelector(D + ' [data-blk="dt.bang"]');
   const expect = dts.filter(d => dtIn(d, '2026')).length, got = +((await pg.locator(D + ' [data-sub]').innerText()).match(/KHCN (\d+)/) || [])[1];
   ok(got === expect, 'quét đủ đề tài đã phê duyệt dính năm 2026, không sót dù thứ tự dòng đổi giữa các lượt (' + got + '/' + expect + ')');
   await xl('dt.bang', 'Đề tài');

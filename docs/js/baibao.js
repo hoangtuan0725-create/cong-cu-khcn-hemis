@@ -168,6 +168,8 @@ async function runAll() {
 /* ---- Giao dien: mot loai du lieu trong man "Day len HEMIS" ---- */
 export default {
   id: 'baibao', title: 'Bài báo', on: ['scan', 'hemis', 'settings'], busy: ['hemis'],
+  /* cho man Tong quan: bai KHCN (duoc phep day) da co tren HEMIS / tong; cac so viec can lam */
+  stat() { if (!D.scan || !D.hemis) return null; const A = all(), on = A.L.filter(x => x.st === 'have' || x.st === 'ok').length, add = A.L.filter(x => canAdd(x.st)).length; return { on, total: on + add, them: add, sua: A.C.fixes.filter(f => !fixed(f)).length, chua: A.L.filter(x => x.st === 'un').length, lone: A.lone.length, trung: A.C.flags.length }; },
   badge: () => { if (!D.scan || !D.hemis) return 0; const A = all(); return A.L.filter(x => canAdd(x.st)).length + A.C.fixes.filter(f => !fixed(f)).length; },
   acts: () => '<button class="btn" data-bb-reload>' + icon('refresh') + 'Tải lại từ HEMIS</button>',
   sub: () => !D.scan ? 'Bài báo · cần quét KHCN trước' : !D.hemis ? 'Bài báo · đang so với HEMIS' : 'Bài báo · KHCN quét ' + vnDate(D.scan.f) + ' – ' + vnDate(D.scan.t) + ' · ' + D.hemis.list.length.toLocaleString('vi-VN') + ' bài trên HEMIS, lấy lúc ' + fmtTime(D.hemis.at),

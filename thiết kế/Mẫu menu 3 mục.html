@@ -1,0 +1,401 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Mẫu menu 3 mục</title>
+<style>/* Công cụ KHCN TLU → HEMIS — giao diện theo mẫu đã duyệt (thiết kế/Mẫu giao diện.html) */
+:root {
+  --bg: #F4F6F9; --surface: #FFFFFF; --surface2: #F8FAFC; --text: #0F172A; --text2: #334155; --muted: #64748B; --faint: #94A3B8; --zero: #CBD5E1;
+  --line: #E2E8F0; --line2: #CBD5E1;
+  --pri: #1D4ED8; --pri-hover: #1E40AF; --pri-50: #EFF4FF; --pri-100: #DBE6FE; --pri-text: #1E3A8A;
+  --ok: #15803D; --ok-bg: #DCFCE7; --ok-line: #86EFAC;
+  --warn: #B45309; --warn-bg: #FEF3C7; --warn-line: #FCD34D;
+  --err: #B91C1C; --err-bg: #FEE2E2; --err-line: #FCA5A5;
+  --r: 8px; --r-sm: 6px;
+  --sh: 0 1px 2px rgba(15, 23, 42, .06), 0 1px 3px rgba(15, 23, 42, .08);
+  --sh-lg: -8px 0 24px rgba(15, 23, 42, .12);
+  --font: "Segoe UI", Roboto, Arial, sans-serif;
+  --side-w: 232px;
+}
+* { box-sizing: border-box }
+html, body { height: 100% }
+body { margin: 0; background: var(--bg); font: 14px/1.5 var(--font); color: var(--text) }
+button, input, select, textarea { font: inherit; color: inherit }
+a { color: var(--pri) }
+:focus-visible { outline: 2px solid var(--pri); outline-offset: 2px }
+[hidden] { display: none !important }
+.ic { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; vertical-align: middle }
+.muted { color: var(--muted) }
+.small { font-size: 12px }
+.sp { flex: 1 }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+.nowrap { white-space: nowrap }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }
+
+/* ---------- Khung ---------- */
+.app { position: fixed; inset: 0; display: flex; background: var(--bg) }
+.side { width: var(--side-w); background: var(--surface); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 16px 12px; flex: none; overflow: auto }
+.brand { display: flex; gap: 10px; align-items: center; padding: 4px 8px 16px }
+.logo { width: 32px; height: 32px; border-radius: 8px; background: var(--pri); color: #fff; display: grid; place-items: center; font-weight: 700; flex: none }
+.brand b { display: block; font-size: 14px } .brand small { color: var(--muted); font-size: 12px }
+.navh { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; padding: 12px 10px 6px }
+.nav a { display: flex; gap: 10px; align-items: center; min-height: 36px; padding: 6px 10px; border-radius: var(--r-sm); color: var(--text2); text-decoration: none; font-weight: 500; margin: 1px 0; cursor: pointer; transition: background .15s }
+.nav a:hover { background: var(--surface2) }
+.nav a .ic { width: 18px; height: 18px }
+.nav a[aria-current="page"] { background: var(--pri-50); color: var(--pri) }
+.nav .cnt { margin-left: auto; font-size: 12px; border-radius: 10px; padding: 0 7px; font-weight: 600; background: var(--err-bg); color: var(--err) }
+.nav .cnt.info { background: var(--pri-100); color: var(--pri) }
+.sfoot { margin-top: auto; border-top: 1px solid var(--line); padding: 12px 8px 0; font-size: 12px; color: var(--muted) }
+.sfoot .row { display: flex; align-items: center; gap: 6px; margin-bottom: 4px }
+.sfoot b { color: var(--text) }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none }
+.dot.ok { background: var(--ok) } .dot.err { background: var(--err) } .dot.warn { background: var(--warn) }
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative }
+.scr { flex: 1; display: flex; flex-direction: column; min-height: 0 }
+.top { display: flex; align-items: center; gap: 12px; padding: 14px 24px; background: var(--surface); border-bottom: 1px solid var(--line); flex-wrap: wrap }
+.top h1 { font-size: 18px; margin: 0; font-weight: 600 }
+.top p { margin: 2px 0 0; color: var(--muted); font-size: 13px }
+.top .acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-left: auto }
+.body { flex: 1; overflow: auto; padding: 20px 24px }
+.foot { display: flex; align-items: center; gap: 12px; padding: 12px 24px; background: var(--surface); border-top: 1px solid var(--line); flex-wrap: wrap }
+.btn.menu-btn { display: none }
+@media (max-width: 900px) {
+  .side { position: fixed; z-index: 40; inset: 0 auto 0 0; transform: translateX(-100%); transition: transform .2s; box-shadow: var(--sh-lg) }
+  .app.nav-open .side { transform: none }
+  .btn.menu-btn { display: inline-flex }
+  .top, .body, .foot { padding-left: 16px; padding-right: 16px }
+}
+
+/* ---------- Nút, ô nhập ---------- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: var(--r-sm); border: 1px solid var(--line2); background: var(--surface); color: var(--text); font-weight: 500; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s }
+.btn:hover { background: var(--surface2); border-color: var(--faint) }
+.btn.pri { background: var(--pri); border-color: var(--pri); color: #fff }
+.btn.pri:hover { background: var(--pri-hover); border-color: var(--pri-hover) }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--pri) }
+.btn.ghost:hover { background: var(--pri-50) }
+.btn.danger { background: var(--err); border-color: var(--err); color: #fff }
+.btn.sm { min-height: 32px; padding: 0 10px; font-size: 13px }
+.btn.icon { width: 36px; padding: 0 } .btn.icon.sm { width: 32px }
+.btn[disabled], .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed }
+.btn .badge { background: var(--pri); color: #fff; border-radius: 9px; padding: 0 6px; font-size: 12px; font-weight: 600; line-height: 18px }
+.btn.on { border-color: var(--pri); background: var(--pri-50); color: var(--pri) }
+.cbtn { width: 32px; height: 32px; border-radius: var(--r-sm); display: inline-grid; place-items: center; color: var(--muted); border: 1px solid transparent; background: transparent; cursor: pointer; flex: none }
+.cbtn:hover { border-color: var(--line2); background: var(--surface2); color: var(--text) }
+.lnk { color: var(--pri); font-weight: 600; text-decoration: none; background: none; border: 0; padding: 4px 0; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; min-height: 32px }
+.lnk:hover { text-decoration: underline }
+.sel { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 4px 0 10px; border: 1px solid var(--line2); border-radius: var(--r-sm); background: var(--surface); font-size: 13px; color: var(--text2) }
+.sel select, .sel input { border: 0; background: transparent; font-weight: 600; color: var(--text); min-height: 32px; padding: 0 4px; cursor: pointer; max-width: 260px }
+.sel input { cursor: text; width: 100px }
+.sel:focus-within { border-color: var(--pri) }
+.sel select:focus-visible, .sel input:focus-visible { outline: none }
+.inp, select.inp { min-height: 36px; border: 1px solid var(--line2); border-radius: var(--r-sm); padding: 0 10px; width: 100%; background: var(--surface); font-size: 14px }
+.inp:focus { border-color: var(--pri); outline: none; box-shadow: 0 0 0 3px var(--pri-100) }
+.inp.num, input.num { text-align: right; font-variant-numeric: tabular-nums }
+.chk { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; cursor: pointer; font-size: 13px; color: var(--text2) }
+.chk input { width: 16px; height: 16px; accent-color: var(--pri); cursor: pointer }
+.fl { margin-bottom: 14px }
+.fl > label, .fl > .lbl { display: block; font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 6px }
+.fl .hint { font-size: 12px; color: var(--muted); margin-top: 4px }
+.seg { display: flex; border: 1px solid var(--line2); border-radius: var(--r-sm); overflow: hidden; flex-wrap: wrap }
+.seg button { flex: 1; min-height: 32px; padding: 0 8px; font-size: 12px; border: 0; border-right: 1px solid var(--line2); background: var(--surface); cursor: pointer }
+.seg button:last-child { border-right: 0 }
+.seg button[aria-pressed="true"] { background: var(--pri); color: #fff }
+
+/* ---------- Thẻ, khối thu gọn ---------- */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--sh) }
+.body > .card + .card, .body > .blk + .blk, .body > .card + .blk, .body > .blk + .card, .body > .grid2 + .card, .body > .card + .grid2 { margin-top: 16px }
+.blk-h { display: flex; align-items: center; gap: 8px; margin: 0 0 8px }
+.blk-h > b { font-size: 13px; color: var(--text2) }
+.blk-h .ln { flex: 1; height: 1px; background: var(--line) }
+.blk.collapsed > .blk-b { display: none }
+.blk.collapsed > .blk-h { margin-bottom: 0 }
+.cbtn .ic { transition: transform .15s }
+.collapsed > .blk-h .cbtn .ic, .collapsed > .card-h .cbtn .ic { transform: rotate(180deg) }
+.card.blk > .card-h { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; min-height: 48px }
+.card.blk.collapsed > .card-h { border-bottom: 0 }
+.card-h > b { font-size: 14px }
+.card-b { padding: 16px }
+.card-h .tabs { border-bottom: 0; padding: 0; margin: -8px 0 }
+
+/* ---------- Tổng quan số ---------- */
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px }
+.stats.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+@media (max-width: 1100px) { .stats, .stats.c3 { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+.stat { padding: 14px 16px }
+.stat .k { color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 6px }
+.stat .v { font-size: 26px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums }
+.stat .h { font-size: 12px; color: var(--muted) }
+.stat.err { border-color: var(--err-line) } .stat.err .v, .stat.err .k .ic { color: var(--err) }
+.stat.warn .k .ic { color: var(--warn) } .stat.ok .k .ic { color: var(--ok) }
+.stat.pri { border-color: var(--pri-100) } .stat.pri .v, .stat.pri .k .ic { color: var(--pri) }
+
+/* ---------- Các bước ---------- */
+.steps { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; flex-wrap: wrap }
+.st { display: flex; align-items: center; gap: 8px; color: var(--muted); font-weight: 500 }
+.st i { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line2); display: grid; place-items: center; font-style: normal; font-size: 12px }
+.st i .ic { width: 12px; height: 12px }
+.st.done i { background: var(--ok); border-color: var(--ok); color: #fff }
+.st.now { color: var(--pri) } .st.now i { border-color: var(--pri); color: var(--pri) }
+.steps .bar { width: 40px; height: 2px; background: var(--line2) }
+
+/* ---------- Thanh công cụ, nhãn ---------- */
+.toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 16px; border-bottom: 1px solid var(--line) }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center }
+.chipbar { padding: 8px 16px; border-bottom: 1px solid var(--line) }
+.chip { display: inline-flex; gap: 6px; align-items: center; min-height: 28px; padding: 2px 4px 2px 10px; border-radius: 14px; background: var(--pri-50); color: var(--pri); font-size: 13px; font-weight: 500; max-width: 100%; white-space: normal; line-height: 1.35; border: 1px solid transparent }
+.chip > span { overflow-wrap: anywhere }
+.chip button { border: 0; background: transparent; color: inherit; width: 24px; height: 24px; border-radius: 12px; display: grid; place-items: center; cursor: pointer; flex: none }
+.chip button:hover { background: var(--pri-100) }
+.chip.opt { background: var(--surface2); color: var(--text2); border-color: var(--line); cursor: pointer; padding-right: 10px }
+.chip.opt[aria-pressed="true"] { background: var(--pri-50); color: var(--pri); border-color: var(--pri-100) }
+
+/* ---------- Tab ---------- */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); padding: 0 16px; flex-wrap: wrap; align-items: center }
+.tab { padding: 10px 12px; min-height: 44px; color: var(--muted); font-weight: 500; border: 0; border-bottom: 2px solid transparent; background: none; cursor: pointer }
+.tab:hover { color: var(--text) }
+.tab[aria-selected="true"] { color: var(--pri); border-bottom-color: var(--pri) }
+
+/* ---------- Bảng ---------- */
+.tw { overflow: auto; max-height: 70vh }
+table.tbl { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px }
+.tbl th { position: sticky; top: 0; z-index: 1; background: var(--surface2); color: var(--text2); font-weight: 600; text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap }
+.tbl td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top }
+.tbl tbody tr:hover td { background: #F8FAFF }
+.tbl .num, .num { text-align: right; font-variant-numeric: tabular-nums }
+.tbl .z { color: var(--zero) }
+.tbl th.grp { text-align: center; border-left: 1px solid var(--line) }
+.tbl .bl { border-left: 1px solid var(--line) }
+.tbl tr.sub td { background: #FAFBFC; font-weight: 600 }
+.tbl tr.tot td { background: var(--pri-50); font-weight: 700; border-top: 1px solid var(--pri-100) }
+.tbl td.t b { font-weight: 600 }
+.tbl td.t .muted { font-size: 12px }
+.tbl td.ck, .tbl th.ck { width: 36px; text-align: center }
+.tbl input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--pri); cursor: pointer }
+.tbl td.cell { cursor: pointer }
+.tbl td.cell:hover { background: var(--pri-50) !important; color: var(--pri) }
+.tbl .stick { position: sticky; left: 0; z-index: 1; background: var(--surface) }
+.tbl th.stick { z-index: 2; background: var(--surface2) }
+.tbl tr.sub td.stick { background: #FAFBFC } .tbl tr.tot td.stick { background: var(--pri-50) }
+.tog { border: 0; background: none; cursor: pointer; width: 24px; height: 24px; display: inline-grid; place-items: center; border-radius: 4px; color: var(--muted); vertical-align: middle; margin-right: 2px }
+.tog:hover { background: var(--line) }
+.more { padding: 10px 16px; color: var(--muted); font-size: 13px }
+
+/* ---------- Nhãn trạng thái ---------- */
+.pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; line-height: 1.5; margin: 1px 2px 1px 0 }
+.pill .ic { width: 12px; height: 12px; stroke-width: 2.5 }
+.pill.ok { background: var(--ok-bg); color: var(--ok) } .pill.warn { background: var(--warn-bg); color: var(--warn) }
+.pill.err { background: var(--err-bg); color: var(--err) } .pill.mut { background: #F1F5F9; color: var(--muted) }
+.pill.info { background: var(--pri-50); color: var(--pri) }
+
+/* ---------- Thông báo ---------- */
+.note { display: flex; gap: 10px; padding: 10px 14px; border-radius: var(--r); background: var(--pri-50); color: var(--pri-text); font-size: 13px; margin-bottom: 16px; align-items: flex-start }
+.note .ic { margin-top: 2px }
+.note.warn { background: var(--warn-bg); color: #78350F } .note.err { background: var(--err-bg); color: #7F1D1D } .note.ok { background: var(--ok-bg); color: #14532D }
+.busy { display: flex; align-items: center; gap: 10px; padding: 8px 24px; background: var(--pri-50); color: var(--pri-text); font-size: 13px; border-bottom: 1px solid var(--pri-100) }
+.spin { width: 16px; height: 16px; border: 2px solid var(--pri-100); border-top-color: var(--pri); border-radius: 50%; animation: spin .8s linear infinite; flex: none }
+@keyframes spin { to { transform: rotate(360deg) } }
+.empty { text-align: center; padding: 48px 16px; color: var(--muted) }
+.empty .ic { width: 40px; height: 40px; color: var(--faint); stroke-width: 1.5 }
+.empty h3 { color: var(--text); margin: 12px 0 4px; font-size: 16px }
+.empty p { margin: 0 auto 16px; max-width: 520px }
+
+/* ---------- Thước đo, KPI ---------- */
+.grid2 { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; margin-top: 16px }
+@media (max-width: 1100px) { .grid2 { grid-template-columns: minmax(0, 1fr) } }
+.kpi { padding: 16px }
+.kpi .kh { display: flex; align-items: flex-start; gap: 8px }
+.kpi h3 { margin: 0 0 4px; font-size: 14px; flex: 1 }
+.kpi .big { font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums }
+.meter { height: 8px; border-radius: 4px; background: #EEF2F7; margin: 10px 0 4px; position: relative }
+.meter span { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--pri) }
+.meter span.ok { background: var(--ok) } .meter span.err { background: var(--err) }
+.meter i { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text) }
+
+/* ---------- Bảng trượt phải, hộp thoại, thông báo nhanh ---------- */
+.scrim { position: fixed; inset: 0; background: rgba(15, 23, 42, .25); z-index: 50 }
+.drawer { position: fixed; right: 0; top: 0; bottom: 0; width: min(380px, 100vw); background: var(--surface); border-left: 1px solid var(--line); box-shadow: var(--sh-lg); display: flex; flex-direction: column; z-index: 51 }
+.drawer.wide { width: min(640px, 100vw) }
+.drawer .dh { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px }
+.drawer .dh h2 { font-size: 16px; margin: 0 }
+.drawer .db { padding: 16px; overflow: auto; flex: 1 }
+.drawer .db.flush { padding: 0 }
+.drawer .df { padding: 12px 16px; border-top: 1px solid var(--line); display: flex; gap: 8px }
+.drawer .df .btn { flex: 1 }
+dialog.dlg { border: 0; border-radius: 12px; padding: 0; width: min(480px, calc(100vw - 32px)); box-shadow: 0 20px 60px rgba(15, 23, 42, .35); color: var(--text) }
+dialog.dlg::backdrop { background: rgba(15, 23, 42, .35) }
+.dlg .dh { padding: 16px 20px 0; font-size: 16px; font-weight: 600 }
+.dlg .db { padding: 8px 20px 16px; color: var(--text2); white-space: pre-line }
+.dlg .db .inp { margin-top: 10px }
+.dlg .df { padding: 12px 20px; display: flex; gap: 8px; justify-content: flex-end; background: var(--surface2); border-top: 1px solid var(--line) }
+.toasts { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); z-index: 60; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none }
+.toast { background: var(--text); color: #fff; padding: 10px 16px; border-radius: var(--r); font-size: 13px; box-shadow: var(--sh); display: flex; gap: 8px; align-items: center; max-width: 90vw }
+.toast.err { background: var(--err) }
+.pop { position: absolute; z-index: 30; background: var(--surface); border: 1px solid var(--line2); border-radius: var(--r); box-shadow: 0 8px 24px rgba(15, 23, 42, .16); padding: 8px; min-width: 220px }
+.optlist { max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-sm); margin-top: 6px }
+.optlist label { display: flex; gap: 8px; align-items: flex-start; padding: 6px 10px; cursor: pointer; font-size: 13px }
+.optlist label:hover { background: var(--surface2) }
+.optlist label .c { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; padding-left: 8px }
+.optlist input { margin-top: 3px; accent-color: var(--pri) }
+details.fgrp { border: 1px solid var(--line); border-radius: var(--r-sm); margin-bottom: 8px }
+details.fgrp > summary { list-style: none; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 10px; cursor: pointer; font-weight: 600; font-size: 13px; color: var(--text2) }
+details.fgrp > summary::-webkit-details-marker { display: none }
+details.fgrp > summary .v { margin-left: auto; font-weight: 500; color: var(--muted); max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+details.fgrp > summary .v.on { color: var(--pri) }
+details.fgrp[open] > summary .ic { transform: rotate(180deg) }
+details.fgrp > .fgb { padding: 0 10px 10px }
+
+/* ---------- Bảng tổng hợp ---------- */
+.tbl.pv { width: auto; min-width: 100% }
+.tbl.pv thead { position: sticky; top: 0; z-index: 3 }
+.tbl.pv thead th { position: static; background: var(--surface2) }
+.tbl.pv thead th.grp { text-align: left }
+.tbl.pv thead th.stick { position: sticky; left: 0; z-index: 4 }
+.tbl.pv td.lab { white-space: nowrap; min-width: 220px }
+.tbl.pv th.num, .tbl.pv td.num { min-width: 64px }
+.pvinfo { padding: 8px 16px; font-size: 12px; color: var(--muted); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--line) }
+.selrow { display: inline-flex; align-items: center; gap: 2px }
+.selrow .ic { color: var(--faint); width: 14px; height: 14px }
+.au-tn, .au-lh { font-size: 11px; font-weight: 600; color: var(--pri); margin-left: 2px }
+.au-ext { color: var(--muted) }
+.tplitem { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--line); background: var(--surface2); border-radius: 14px; padding: 2px 4px 2px 10px; font-size: 13px }
+.tplitem button { border: 0; background: none; width: 26px; height: 26px; border-radius: 13px; display: grid; place-items: center; cursor: pointer; color: var(--muted) }
+.tplitem button:hover { background: var(--line); color: var(--text) }
+.tplitem .nm { cursor: pointer; text-decoration: underline dotted; padding: 0 4px; background: none; border: 0; font: inherit; color: var(--text) }
+button.sel { cursor: pointer }
+.seg.g3 { display: grid; grid-template-columns: repeat(3, 1fr) }
+.seg.g3 button:nth-child(-n+3) { border-bottom: 1px solid var(--line2) }
+.seg.g3 button:nth-child(3n) { border-right: 0 }
+
+/* ---------- Màn HEMIS, Danh sách (Sonnet) ---------- */
+.tbl th.wt { width: 38% }
+.tbl td.au { min-width: 240px }
+.sel input[type=search] { width: 220px }
+.sel input[type=search]::-webkit-search-cancel-button { cursor: pointer }
+.foot .meter { width: 220px; margin: 0 }
+.tbl .was { color: var(--err) }
+.tbl .will { color: var(--ok) }
+.tbl .cell-in { min-height: 32px; width: 92px; padding: 0 8px }
+.tbl .cell-in.w { width: 140px }
+.meter i.thr { left: 60% }
+.grid2 > .card { margin-top: 0 }
+.toolbar .chk { margin-right: 12px }
+.tbl tr:has(.cell-in) td { vertical-align: middle }
+.bctl { display: inline-flex; align-items: center; gap: 2px }
+
+/* ---------- Cài đặt ---------- */
+.setlist { display: grid; gap: 16px; max-width: 760px }
+.setlist .card-h { display: flex; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line) }
+.setgrp { padding-top: 4px; padding-bottom: 4px }
+.setrow { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--line); cursor: pointer }
+.setrow:last-child { border-bottom: 0 }
+.setrow input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--pri); flex: none; cursor: pointer }
+.setrow > span { display: flex; flex-direction: column; gap: 2px }
+.nav.bottom { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px }
+
+/* ---------- Đẩy lên HEMIS: chọn loại dữ liệu ---------- */
+.kinds { display: flex; gap: 4px; padding: 0 24px; background: var(--surface); border-bottom: 1px solid var(--line); flex-wrap: wrap }
+@media (max-width: 900px) { .kinds { padding: 0 16px } }
+
+/* ---------- Đẩy lên HEMIS: Đề tài ---------- */
+.fgrid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px }
+.fgrid2 .span2 { grid-column: 1 / -1 }
+.btn.warnbtn { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn) }
+.pk { width: 320px; max-height: 360px; overflow: auto }
+.pk .pkh { font-size: 12px; color: var(--muted); padding: 8px 8px 2px }
+.pk .pkb { width: 100%; justify-content: space-between }
+textarea.inp { padding: 8px 10px; min-height: 80px; resize: vertical }
+/* Cài đặt: đồng bộ chung */
+.fld { display: flex; flex-direction: column; gap: 6px; padding: 10px 0 }
+.fld .row { display: flex; gap: 8px; flex-wrap: wrap }
+.fld .row .inp { flex: 1; min-width: 220px }
+.howto { border-top: 1px solid var(--line); padding: 10px 0 4px }
+.howto summary { cursor: pointer; color: var(--pri); font-weight: 500 }
+.howto ol { padding-left: 20px; margin: 8px 0 0; line-height: 1.8 }
+.howto .btn.sm { min-height: 28px; vertical-align: middle }
+.syncbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-bottom: 12px }
+.syncbar .ic { color: var(--ok) } .syncbar.off .ic { color: var(--faint) }
+.ro { font-variant-numeric: tabular-nums }
+.logl { list-style: none; padding: 0; margin: 0 } .logl li { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px } .logl b { color: var(--text) }
+
+/* ---------- Menu 3 mục (Mẫu 18–22, duyệt 01/12/2026) ---------- */
+a.st, button.st { background: none; border: 0; padding: 4px 2px; font: inherit; cursor: pointer; text-decoration: none; border-radius: var(--r-sm) }
+a.st:hover, button.st:hover { color: var(--pri) }
+.subtabs .tab { text-decoration: none; display: inline-flex; align-items: center }
+.kindseg { display: inline-flex; margin-bottom: 16px; flex-wrap: wrap }
+.kindseg button { flex: none; white-space: nowrap; padding: 0 16px; font-size: 13px; min-height: 34px }
+/* màu theo ý nghĩa: số, thanh và viền ô cùng một màu */
+.stat .h { margin-top: 10px }
+.stat.c-ok { border-color: var(--ok-line) } .c-ok .v, .c-ok .k .ic, .t-ok { color: var(--ok) }
+.stat.c-pri { border-color: #93B4FD } .c-pri .v, .c-pri .k .ic, .t-pri { color: var(--pri) }
+.stat.c-warn { border-color: var(--warn-line) } .c-warn .v, .c-warn .k .ic, .t-warn { color: var(--warn) }
+.stat.c-err { border-color: var(--err-line) } .c-err .v, .c-err .k .ic, .t-err { color: var(--err) }
+.meter span.pri { background: var(--pri) } .meter span.warn { background: #D97706 }
+.kpi.c-ok { border-color: var(--ok-line) } .kpi.c-ok .big { color: var(--ok) }
+.kpi.c-err { border-color: var(--err-line) } .kpi.c-err .big { color: var(--err) }
+.kpi h3 { color: var(--pri-text) }
+/* khung kết quả viền xanh dương nhạt */
+.card.blk { border-color: var(--pri-100) }
+.todo { list-style: none; margin: 0; padding: 0 } .todo li { display: flex; gap: 10px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line) } .todo li:last-child { border-bottom: 0 } .todo li > span:nth-child(2) { flex: 1 }
+
+.frame{display:none}.frame:target{display:block}.frame .app{position:fixed}
+/* mau mau theo y nghia: so, thanh va vien o cung mot mau */
+.stat .h{margin-top:10px}
+.stat.c-ok{border-color:var(--ok-line)} .c-ok .v,.c-ok .k .ic,.t-ok{color:var(--ok)}
+.stat.c-pri{border-color:#93B4FD} .c-pri .v,.c-pri .k .ic,.t-pri{color:var(--pri)}
+.stat.c-warn{border-color:var(--warn-line)} .c-warn .v,.c-warn .k .ic,.t-warn{color:var(--warn)}
+.stat.c-err{border-color:var(--err-line)} .c-err .v,.c-err .k .ic{color:var(--err)}
+.meter span.pri{background:var(--pri)} .meter span.warn{background:#D97706}
+.kpi.c-ok{border-color:var(--ok-line)} .kpi.c-ok .big{color:var(--ok)} .kpi.c-err{border-color:var(--err-line)} .kpi.c-err .big{color:var(--err)}
+.kpi h3{color:var(--pri-text)}
+.top + .kinds .tab{min-height:44px}</style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></symbol>
+<symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10M15 10v10"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-gauge" viewBox="0 0 24 24"><path d="M12 14l4-4"/><path d="M3.3 19a9 9 0 1 1 17.4 0"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M22 3H2l8 9.5V19l4 2v-8.5z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+<symbol id="i-dl" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-up2" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+<symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+<symbol id="i-ext" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="i-plug" viewBox="0 0 24 24"><path d="M12 22v-5M9 8V2M15 8V2M18 8v5a6 6 0 0 1-12 0V8z"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-square" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></symbol>
+<symbol id="i-sheet" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M8 13h2M14 13h2M8 17h2M14 17h2"/></symbol>
+</defs></svg>
+<!-- Mẫu menu 3 mục (01/12/2026): 18 Quét dữ liệu (tổng quan), 19 Đẩy HEMIS bước 2, 20 Đẩy HEMIS bước 3, 21 Đẩy HEMIS tab Chỉ số TT 83, 22 Thống kê KHCN. Số liệu bịa. Mở với #m18 … #m22. -->
+<div class="frame" id="m18"><div class="app"><aside class="side"><div class="brand"><div class="logo">K</div><div><b>KHCN → HEMIS</b><small>Phòng KHCN&amp;HTQT</small></div></div>
+<nav class="nav" style="margin-top:8px"><a aria-current=page><svg class="ic" aria-hidden="true"><use href="#i-scan"/></svg><span>Quét dữ liệu</span></a><a><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg><span>Đẩy HEMIS</span><span class="cnt info">42</span></a><a><svg class="ic" aria-hidden="true"><use href="#i-table"/></svg><span>Thống kê KHCN</span></a></nav><nav class="nav bottom"><a><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span>Cài đặt</span></a></nav>
+<div class="sfoot"><div class="row"><span class="dot ok"></span>Tiện ích: <b>bản 2.1.0</b></div><div class="row"><span class="dot ok"></span>Tab KHCN: đang mở</div><div class="row"><span class="dot ok"></span>Tab HEMIS: đang mở</div><div class="row"><span class="dot ok"></span>Google Sheet: đã nối</div>Phiên bản 2026.12.02</div></aside><main class="main"><div class="scr">
+<div class="top"><div><h1>Quét dữ liệu</h1><p>Tổng quan dữ liệu KHCN và HEMIS · năm báo cáo 2026 (01/01 – 31/12)</p></div><div class="acts"><label class="sel">Năm báo cáo <select><option>2026</option></select></label><button class="btn pri"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Quét KHCN và HEMIS</button></div></div>
+<div class="body"><div class="syncbar"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>KHCN quét lúc 08:15 · HEMIS lấy lúc 08:16 ngày 02/12 · Google Sheet: Nguyễn Hoàng Tuấn cập nhật lúc 16:40 ngày 01/12</span></div><div class="stats"><div class="card stat c-pri"><div class="k"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>Bài báo đã lên HEMIS</div><div class="v">74%</div><div class="meter" style="margin:6px 0 0"><span class="pri" style="width:74%"></span></div><div class="h">412 / 556 bài đã duyệt trên KHCN</div></div><div class="card stat c-pri"><div class="k"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Đề tài đã lên HEMIS</div><div class="v">88%</div><div class="meter" style="margin:6px 0 0"><span class="pri" style="width:88%"></span></div><div class="h">61 / 69 đề tài trong năm</div></div><div class="card stat c-ok"><div class="k"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Tài sản trí tuệ đã lên HEMIS</div><div class="v">90%</div><div class="meter" style="margin:6px 0 0"><span class="ok" style="width:90%"></span></div><div class="h">9 / 10 bằng cấp năm 2026</div></div><div class="card stat c-err"><div class="k"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Thay đổi chờ đẩy</div><div class="v">42</div><div class="h">bài báo 30 · đề tài 8 · tài sản trí tuệ 4</div></div></div><div class="grid2"><section class="card blk"><div class="card-h"><b>Theo năm</b><div class="sp"></div><span class="bctl"><button class="cbtn" title="Xuất Excel"><svg class="ic" aria-hidden="true"><use href="#i-sheet"/></svg></button><button class="cbtn"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="cbtn"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span></div><div class="blk-b"><div class="tw"><table class="tbl"><thead><tr><th>Năm</th><th>Bài báo trên HEMIS / KHCN</th><th>Đề tài</th><th>Tài sản trí tuệ</th></tr></thead><tbody><tr><td><b>2026</b></td><td><div style="display:flex;justify-content:space-between;gap:8px"><span><b>412</b> / 556</span><span class="small t-pri"><b>74%</b></span></div><div class="meter" style="margin:4px 0 0;height:6px"><span class="pri" style="width:74%"></span></div></td><td><div style="display:flex;justify-content:space-between;gap:8px"><span><b>61</b> / 69</span><span class="small t-pri"><b>88%</b></span></div><div class="meter" style="margin:4px 0 0;height:6px"><span class="pri" style="width:88%"></span></div></td><td><div style="display:flex;justify-content:space-between;gap:8px"><span><b>9</b> / 10</span><span class="small t-ok"><b>90%</b></span></div><div class="meter" style="margin:4px 0 0;height:6px"><span class="ok" style="width:90%"></span></div></td></tr><tr><td><b>2025</b></td><td><div style="display:flex;justify-content:space-between;gap:8px"><span><b>598</b> / 601</span><span class="small t-ok"><b>100%</b></span></div><div class="meter" style="margin:4px 0 0;height:6px"><span class="ok" style="width:100%"></span></div></td><td><div style="display:flex;justify-content:space-between;gap:8px"><span><b>74</b> / 74</span><span class="small t-ok"><b>100%</b></span></div><div class="meter" style="margin:4px 0 0;height:6px"><span class="ok" style="width:100%"></span></div></td><td><div style="display:flex;justify-content:space-between;gap:8px"><span><b>7</b> / 7</span><span class="small t-ok"><b>100%</b></span></div><div class="meter" style="margin:4px 0 0;height:6px"><span class="ok" style="width:100%"></span></div></td></tr><tr><td><b>2024</b></td><td><div style="display:flex;justify-content:space-between;gap:8px"><span><b>588</b> / 588</span><span class="small t-ok"><b>100%</b></span></div><div class="meter" style="margin:4px 0 0;height:6px"><span class="ok" style="width:100%"></span></div></td><td><div style="display:flex;justify-content:space-between;gap:8px"><span><b>70</b> / 70</span><span class="small t-ok"><b>100%</b></span></div><div class="meter" style="margin:4px 0 0;height:6px"><span class="ok" style="width:100%"></span></div></td><td><div style="display:flex;justify-content:space-between;gap:8px"><span><b>6</b> / 6</span><span class="small t-ok"><b>100%</b></span></div><div class="meter" style="margin:4px 0 0;height:6px"><span class="ok" style="width:100%"></span></div></td></tr></tbody></table></div><div class="more">Bài báo tính bài đã duyệt trên KHCN; đề tài tính đề tài đã phê duyệt dính năm; tài sản trí tuệ tính bằng cấp trong năm.</div></div></section><section class="card blk"><div class="card-h"><b>Chỉ số TT 83 năm 2026</b><div class="sp"></div><span class="bctl"><button class="cbtn" title="Xuất Excel"><svg class="ic" aria-hidden="true"><use href="#i-sheet"/></svg></button><button class="cbtn"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="cbtn"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span></div><div class="blk-b"><div class="tw"><table class="tbl"><thead><tr><th>Chỉ số (ước tính)</th><th class="num">Giá trị</th><th class="num">Yêu cầu</th><th></th></tr></thead><tbody><tr><td>6.1 Thu KHCN / tổng thu</td><td class="num"><b>12,4%</b></td><td class="num muted">≥ 5%</td><td><span class="pill ok">Đạt</span></td></tr><tr><td>6.2.1 Sản phẩm / GV quy đổi</td><td class="num"><b>1,05</b></td><td class="num muted">≥ 0,6</td><td><span class="pill ok">Đạt</span></td></tr><tr><td>6.2.2 WoS/Scopus / GV quy đổi</td><td class="num"><b>0,38</b></td><td class="num muted">≥ 0,3</td><td><span class="pill ok">Đạt</span></td></tr></tbody></table></div><div class="more">P1 210 · P2 180 · P3 9 · P4 2 · GQĐ 520 (Google Sheet). <a href="#">Xem chi tiết</a></div></div></section></div><div class="grid2"><section class="card blk"><div class="card-h"><b>Việc cần làm</b><div class="sp"></div><span class="bctl"><button class="cbtn"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="cbtn"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span></div><div class="blk-b"><ul style="list-style:none;margin:0;padding:0"><li style="display:flex;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)"><span class="pill err"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></span><span style="flex:1"><b>12 bài thiếu thông tin bắt buộc</b> (ngày công bố, tên tạp chí): sửa trên KHCN rồi quét lại</span><button class="lnk">Xem bài<svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button></li><li style="display:flex;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)"><span class="pill warn"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></span><span style="flex:1"><b>39 bài tên tạp chí gần đúng</b> danh mục Bộ KH&amp;CN: nên sửa tên trên KHCN</span><button class="lnk">Xem bài<svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button></li><li style="display:flex;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)"><span class="pill info"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></span><span style="flex:1"><b>42 thay đổi chờ đẩy</b> lên HEMIS: bài báo 30, đề tài 8, tài sản trí tuệ 4</span><button class="lnk">Đẩy HEMIS<svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button></li><li style="display:flex;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)"><span class="pill warn"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></span><span style="flex:1"><b>23 bài chưa duyệt</b> trên KHCN: chưa đẩy được</span><button class="lnk">Xem bài<svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button></li><li style="display:flex;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)"><span class="pill mut"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></span><span style="flex:1"><b>5 bài chỉ có trên HEMIS</b>, không thấy trên KHCN</span><button class="lnk">Xem bài<svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button></li></ul></div></section><section class="card blk"><div class="card-h"><b>Đối chiếu Bàn làm việc HEMIS</b><div class="sp"></div><span class="bctl"><button class="cbtn" title="Xuất Excel"><svg class="ic" aria-hidden="true"><use href="#i-sheet"/></svg></button><button class="cbtn"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="cbtn"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span></div><div class="blk-b"><div class="tw"><table class="tbl"><thead><tr><th>Phân hệ HEMIS năm 2026</th><th class="num">Công cụ đếm</th><th class="num">Bàn làm việc HEMIS</th><th>Khớp</th></tr></thead><tbody><tr><td>Bài báo khoa học</td><td class="num">412</td><td class="num">412</td><td><span class="pill ok">Khớp</span></td></tr><tr><td>Nhiệm vụ KHCN (đề tài)</td><td class="num">61</td><td class="num">61</td><td><span class="pill ok">Khớp</span></td></tr><tr><td>Tài sản trí tuệ</td><td class="num">9</td><td class="num">0</td><td><span class="pill warn">Lệch 9</span></td></tr></tbody></table></div><div class="more">Ô Tài sản trí tuệ trên Bàn làm việc HEMIS đang báo 0 dù đã có dữ liệu (lỗi phía HEMIS, chưa rõ).</div></div></section></div></div></div></main></div></div><div class="frame" id="m19"><div class="app"><aside class="side"><div class="brand"><div class="logo">K</div><div><b>KHCN → HEMIS</b><small>Phòng KHCN&amp;HTQT</small></div></div>
+<nav class="nav" style="margin-top:8px"><a><svg class="ic" aria-hidden="true"><use href="#i-scan"/></svg><span>Quét dữ liệu</span></a><a aria-current=page><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg><span>Đẩy HEMIS</span><span class="cnt info">42</span></a><a><svg class="ic" aria-hidden="true"><use href="#i-table"/></svg><span>Thống kê KHCN</span></a></nav><nav class="nav bottom"><a><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span>Cài đặt</span></a></nav>
+<div class="sfoot"><div class="row"><span class="dot ok"></span>Tiện ích: <b>bản 2.1.0</b></div><div class="row"><span class="dot ok"></span>Tab KHCN: đang mở</div><div class="row"><span class="dot ok"></span>Tab HEMIS: đang mở</div><div class="row"><span class="dot ok"></span>Google Sheet: đã nối</div>Phiên bản 2026.12.02</div></aside><main class="main"><div class="scr">
+<div class="top"><div><h1>Đẩy HEMIS</h1><p>Bài báo năm 2026 · dữ liệu quét lúc 08:15 ngày 02/12</p></div><div class="acts"><label class="sel">Năm báo cáo <select><option>2026</option></select></label></div></div><div class="kinds" role="tablist"><button class="tab" aria-selected="true">Đẩy lên HEMIS</button><button class="tab" aria-selected="false">Chỉ số TT 83</button></div>
+<div class="body"><div class="seg" style="display:inline-flex;margin-bottom:16px"><button aria-pressed="true" style="padding:0 16px;font-size:13px;flex:none;white-space:nowrap">Bài báo · 30</button><button aria-pressed="false" style="padding:0 16px;font-size:13px;flex:none;white-space:nowrap">Đề tài · 8</button><button aria-pressed="false" style="padding:0 16px;font-size:13px;flex:none;white-space:nowrap">Tài sản trí tuệ · 4</button></div><div class="steps"><button class="st done" style="background:none;border:0;cursor:pointer;font:inherit"><i><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></i>Quét dữ liệu</button><div class="bar"></div><button class="st now" style="background:none;border:0;cursor:pointer;font:inherit"><i>2</i>Sửa bài thiếu</button><div class="bar"></div><button class="st " style="background:none;border:0;cursor:pointer;font:inherit"><i>3</i>Đẩy lên HEMIS</button></div><div class="stats"><div class="card stat c-pri"><div class="k"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>Tổng số bài</div><div class="v">556</div><div class="h">01/01/2026 – 31/12/2026</div></div><div class="card stat c-ok"><div class="k"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Đủ thông tin</div><div class="v">521</div><div class="h">sẵn sàng đẩy</div></div><div class="card stat c-err"><div class="k"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Thiếu bắt buộc</div><div class="v">12</div><div class="h">phải sửa trước khi đẩy</div></div><div class="card stat c-warn"><div class="k"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Nên bổ sung</div><div class="v">23</div><div class="h">Q, tập/số, trang, tên tạp chí</div></div></div><div style="height:16px"></div><section class="card blk"><div class="card-h"><div class="tabs" role="tablist"><button class="tab" aria-selected="true">Thiếu bắt buộc (12)</button><button class="tab" aria-selected="false">Tên tạp chí gần đúng (39)</button><button class="tab" aria-selected="false">Nên bổ sung (23)</button></div><div class="sp"></div><span class="bctl"><button class="cbtn" title="Xuất Excel"><svg class="ic" aria-hidden="true"><use href="#i-sheet"/></svg></button><button class="cbtn"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="cbtn"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span></div><div class="blk-b"><div class="tw"><table class="tbl"><thead><tr><th>Bài báo</th><th>Ngày</th><th>Vấn đề</th><th></th></tr></thead><tbody><tr><td class="t"><b>Bài báo số 37 về bê tông</b><div class="muted">Kỷ yếu</div></td><td>09/11/2026</td><td><span class="pill err"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Thiếu tên tạp chí</span></td><td><button class="lnk">Sửa trên KHCN<svg class="ic" aria-hidden="true"><use href="#i-ext"/></svg></button></td></tr><tr><td class="t"><b>Bài báo số 53 về dòng chảy</b><div class="muted">Ocean Engineering</div></td><td>—</td><td><span class="pill err"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Thiếu ngày công bố</span></td><td><button class="lnk">Sửa trên KHCN<svg class="ic" aria-hidden="true"><use href="#i-ext"/></svg></button></td></tr><tr><td class="t"><b>Bài báo số 74 về đê biển</b><div class="muted">(chưa có tên tạp chí)</div></td><td>11/10/2026</td><td><span class="pill err"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Thiếu tên tạp chí</span><span class="pill warn"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Thiếu xếp hạng Q</span></td><td><button class="lnk">Sửa trên KHCN<svg class="ic" aria-hidden="true"><use href="#i-ext"/></svg></button></td></tr><tr><td class="t"><b>Bài báo số 106 về thủy văn</b><div class="muted">Tạp chí KH Kỹ thuật Thủy lợi và Môi trường</div></td><td>—</td><td><span class="pill err"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Thiếu ngày công bố</span></td><td><button class="lnk">Sửa trên KHCN<svg class="ic" aria-hidden="true"><use href="#i-ext"/></svg></button></td></tr></tbody></table></div></div></section></div><div class="foot"><span><b style="color:var(--err)">Còn 12 bài thiếu bắt buộc.</b> <span class="muted">Sửa trên KHCN xong bấm Quét lại ở mục Quét dữ liệu.</span></span><div class="sp"></div><button class="btn"><svg class="ic" aria-hidden="true"><use href="#i-dl"/></svg>Tải danh sách cần sửa</button><button class="btn pri">Sang bước 3: Đẩy lên HEMIS<svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button></div></div></main></div></div><div class="frame" id="m20"><div class="app"><aside class="side"><div class="brand"><div class="logo">K</div><div><b>KHCN → HEMIS</b><small>Phòng KHCN&amp;HTQT</small></div></div>
+<nav class="nav" style="margin-top:8px"><a><svg class="ic" aria-hidden="true"><use href="#i-scan"/></svg><span>Quét dữ liệu</span></a><a aria-current=page><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg><span>Đẩy HEMIS</span><span class="cnt info">42</span></a><a><svg class="ic" aria-hidden="true"><use href="#i-table"/></svg><span>Thống kê KHCN</span></a></nav><nav class="nav bottom"><a><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span>Cài đặt</span></a></nav>
+<div class="sfoot"><div class="row"><span class="dot ok"></span>Tiện ích: <b>bản 2.1.0</b></div><div class="row"><span class="dot ok"></span>Tab KHCN: đang mở</div><div class="row"><span class="dot ok"></span>Tab HEMIS: đang mở</div><div class="row"><span class="dot ok"></span>Google Sheet: đã nối</div>Phiên bản 2026.12.02</div></aside><main class="main"><div class="scr">
+<div class="top"><div><h1>Đẩy HEMIS</h1><p>Bài báo năm 2026 · so với HEMIS lấy lúc 08:16 ngày 02/12</p></div><div class="acts"><label class="sel">Năm báo cáo <select><option>2026</option></select></label><button class="btn"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Lấy lại từ HEMIS</button></div></div><div class="kinds" role="tablist"><button class="tab" aria-selected="true">Đẩy lên HEMIS</button><button class="tab" aria-selected="false">Chỉ số TT 83</button></div>
+<div class="body"><div class="seg" style="display:inline-flex;margin-bottom:16px"><button aria-pressed="true" style="padding:0 16px;font-size:13px;flex:none;white-space:nowrap">Bài báo · 30</button><button aria-pressed="false" style="padding:0 16px;font-size:13px;flex:none;white-space:nowrap">Đề tài · 8</button><button aria-pressed="false" style="padding:0 16px;font-size:13px;flex:none;white-space:nowrap">Tài sản trí tuệ · 4</button></div><div class="steps"><button class="st done" style="background:none;border:0;cursor:pointer;font:inherit"><i><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></i>Quét dữ liệu</button><div class="bar"></div><button class="st done" style="background:none;border:0;cursor:pointer;font:inherit"><i><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></i>Sửa bài thiếu</button><div class="bar"></div><button class="st now" style="background:none;border:0;cursor:pointer;font:inherit"><i>3</i>Đẩy lên HEMIS</button></div><section class="card blk"><div class="card-h"><div class="tabs" role="tablist"><button class="tab" aria-selected="true">Thêm (28)</button><button class="tab" aria-selected="false">Sửa (2)</button><button class="tab" aria-selected="false">Chưa duyệt (23)</button><button class="tab" aria-selected="false">Trùng trên HEMIS (1)</button><button class="tab" aria-selected="false">Chỉ có trên HEMIS (5)</button><button class="tab" aria-selected="false">Bỏ qua (4)</button><button class="tab" aria-selected="false">Đã khớp (412)</button></div><div class="sp"></div><span class="bctl"><button class="cbtn" title="Xuất Excel"><svg class="ic" aria-hidden="true"><use href="#i-sheet"/></svg></button><button class="cbtn"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="cbtn"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span></div><div class="blk-b"><div class="tw"><table class="tbl"><thead><tr><th class="ck"><input type="checkbox" checked></th><th>Mã HEMIS</th><th>Bài báo</th><th>Phân loại</th></tr></thead><tbody><tr><td class="ck"><input type="checkbox" checked></td><td class="nowrap">BBKH2026-413</td><td class="t"><b>Bài báo số 12 về kết cấu</b><div class="muted">Journal of Hydrology</div></td><td><span class="pill info">QT 01 · Q1</span></td></tr><tr><td class="ck"><input type="checkbox" checked></td><td class="nowrap">BBKH2026-414</td><td class="t"><b>Bài báo số 15 về dòng chảy</b><div class="muted">Tạp chí KH Kỹ thuật Thủy lợi và Môi trường</div></td><td><span class="pill info">TN 01</span></td></tr><tr><td class="ck"><input type="checkbox" checked></td><td class="nowrap">BBKH2026-415</td><td class="t"><b>Bài báo số 21 về đất yếu</b><div class="muted">Kỷ yếu Hội nghị KH thường niên ĐHTL</div></td><td><span class="pill info">Kỷ yếu · TN 01</span></td></tr><tr><td class="ck"><input type="checkbox" checked></td><td class="nowrap">BBKH2026-416</td><td class="t"><b>Bài báo số 28 về bê tông</b><div class="muted">Construction and Building Materials</div></td><td><span class="pill info">QT 01 · Q1</span></td></tr><tr><td class="ck"><input type="checkbox" checked></td><td class="nowrap">BBKH2026-417</td><td class="t"><b>Bài báo số 33 về ven biển</b><div class="muted">Water</div></td><td><span class="pill info">QT 02 · Q2</span></td></tr></tbody></table></div></div></section></div><div class="foot"><span><b>30 thay đổi</b> đã chọn <span class="muted">· thêm 28 · sửa 2</span></span><div class="sp"></div><button class="btn pri"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>Chạy 30 thay đổi trên HEMIS</button></div></div></main></div></div><div class="frame" id="m21"><div class="app"><aside class="side"><div class="brand"><div class="logo">K</div><div><b>KHCN → HEMIS</b><small>Phòng KHCN&amp;HTQT</small></div></div>
+<nav class="nav" style="margin-top:8px"><a><svg class="ic" aria-hidden="true"><use href="#i-scan"/></svg><span>Quét dữ liệu</span></a><a aria-current=page><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg><span>Đẩy HEMIS</span><span class="cnt info">42</span></a><a><svg class="ic" aria-hidden="true"><use href="#i-table"/></svg><span>Thống kê KHCN</span></a></nav><nav class="nav bottom"><a><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span>Cài đặt</span></a></nav>
+<div class="sfoot"><div class="row"><span class="dot ok"></span>Tiện ích: <b>bản 2.1.0</b></div><div class="row"><span class="dot ok"></span>Tab KHCN: đang mở</div><div class="row"><span class="dot ok"></span>Tab HEMIS: đang mở</div><div class="row"><span class="dot ok"></span>Google Sheet: đã nối</div>Phiên bản 2026.12.02</div></aside><main class="main"><div class="scr">
+<div class="top"><div><h1>Đẩy HEMIS</h1><p>Chỉ số TT 83 – Tiêu chuẩn 6 · tính từ 562 bài trên HEMIS · năm báo cáo 2026</p></div><div class="acts"><label class="sel">Năm báo cáo <select><option>2026</option></select></label><button class="btn"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Lấy lại từ HEMIS</button></div></div><div class="kinds" role="tablist"><button class="tab" aria-selected="false">Đẩy lên HEMIS</button><button class="tab" aria-selected="true">Chỉ số TT 83</button></div>
+<div class="body"><div class="syncbar"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>Dùng chung qua <a href="#">Bảng tính Tiêu chuẩn 6 TT83 (dùng chung)</a> · Nguyễn Hoàng Tuấn cập nhật lúc 16:40 ngày 01/12/2026</span><button class="lnk">Lịch sử</button><button class="lnk">Lấy lại từ Sheet</button></div><section class="card blk"><div class="card-h"><b>Kết quả ước tính</b><div class="sp"></div><span class="bctl"><button class="cbtn" title="Xuất Excel"><svg class="ic" aria-hidden="true"><use href="#i-sheet"/></svg></button><button class="cbtn"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="cbtn"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span></div><div class="blk-b"><div class="card-b"><div class="stats c3"><div class="card kpi c-ok"><div class="kh"><h3>6.2.1 Sản phẩm KHCN / GV quy đổi</h3><span class="pill ok">Đạt</span></div><div class="big">1,050</div><div class="meter"><span class="ok" style="width:100%"></span><i class="thr" style="left:60%"></i></div><div class="muted small">Yêu cầu ≥ 0,6 (có đào tạo tiến sĩ)</div></div><div class="card kpi c-ok"><div class="kh"><h3>6.2.2 WoS/Scopus × KLV / GV quy đổi</h3><span class="pill ok">Đạt</span></div><div class="big">0,380</div><div class="meter"><span class="ok" style="width:76%"></span><i class="thr" style="left:60%"></i></div><div class="muted small">Yêu cầu ≥ 0,3</div></div><div class="card kpi c-ok"><div class="kh"><h3>6.1 Tỷ trọng thu KHCN &amp; ĐMST</h3><span class="pill ok">Đạt</span></div><div class="big">12,40%</div><div class="meter"><span class="ok" style="width:100%"></span><i class="thr" style="left:60%"></i></div><div class="muted small">Yêu cầu ≥ 5% · Tạm tính trung bình 2 năm 2024, 2025</div></div></div></div></div></section><div class="grid2"><section class="card blk"><div class="card-h"><b>Sản phẩm KHCN năm 2026</b><div class="sp"></div><button class="btn sm"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>Ghi số P9 lên Sheet</button><span class="bctl"><button class="cbtn" title="Xuất Excel"><svg class="ic" aria-hidden="true"><use href="#i-sheet"/></svg></button><button class="cbtn"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="cbtn"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span></div><div class="blk-b"><div class="tw"><table class="tbl"><thead><tr><th>Nhóm</th><th>Nguồn</th><th class="num">Số lượng</th><th class="num">Hệ số</th><th class="num">Quy đổi</th></tr></thead><tbody><tr><td>P1 Bài trong nước được công nhận</td><td><span class="pill info">Lấy từ HEMIS</span></td><td class="num">210</td><td class="num">1</td><td class="num">210</td></tr><tr><td>P2 Bài WoS/Scopus</td><td><span class="pill info">Lấy từ HEMIS</span></td><td class="num">180</td><td class="num">2</td><td class="num">360</td></tr><tr><td>P3 Giải pháp hữu ích</td><td><span class="pill info">Lấy từ HEMIS</span></td><td class="num">7</td><td class="num">3</td><td class="num">21</td></tr><tr><td>P3 Sách chuyên khảo</td><td><span class="pill ok">Lấy từ Sheet</span></td><td class="num"><input class="inp num cell-in" value="2" style="width:70px"></td><td class="num">3</td><td class="num">6</td></tr><tr><td>P4 Bằng sáng chế</td><td><span class="pill info">Lấy từ HEMIS</span></td><td class="num">2</td><td class="num">5</td><td class="num">10</td></tr><tr class="tot"><td>Tổng P</td><td></td><td></td><td></td><td class="num">607</td></tr></tbody></table></div></div></section><section class="card blk"><div class="card-h"><b>Số liệu xin phòng khác</b><div class="sp"></div><span class="muted small">từ Google Sheet</span><span class="bctl"><button class="cbtn"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button></span></div><div class="blk-b"><div class="more">Lấy từ Google Sheet dùng chung. Muốn sửa thì sửa trong Sheet.</div><div class="tw"><table class="tbl"><thead><tr><th></th><th class="num">2026</th><th class="num">2025</th><th class="num">2024</th></tr></thead><tbody><tr><td>R: Tổng thu (triệu đồng)</td><td class="num muted">(trống)</td><td class="num">500.000</td><td class="num">450.000</td></tr><tr><td>R1: Thu KHCN (triệu đồng)</td><td class="num muted">(trống)</td><td class="num">45.000</td><td class="num">38.000</td></tr><tr><td>Giảng viên quy đổi GQĐ</td><td></td><td></td><td class="num">520</td></tr></tbody></table></div></div></section></div></div><div class="foot"><span>Năm 2026 · Tổng P = 607 · GQĐ = 520</span><div class="sp"></div><button class="btn pri"><svg class="ic" aria-hidden="true"><use href="#i-dl"/></svg>Tải Excel</button></div></div></main></div></div><div class="frame" id="m22"><div class="app"><aside class="side"><div class="brand"><div class="logo">K</div><div><b>KHCN → HEMIS</b><small>Phòng KHCN&amp;HTQT</small></div></div>
+<nav class="nav" style="margin-top:8px"><a><svg class="ic" aria-hidden="true"><use href="#i-scan"/></svg><span>Quét dữ liệu</span></a><a><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg><span>Đẩy HEMIS</span><span class="cnt info">42</span></a><a aria-current=page><svg class="ic" aria-hidden="true"><use href="#i-table"/></svg><span>Thống kê KHCN</span></a></nav><nav class="nav bottom"><a><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span>Cài đặt</span></a></nav>
+<div class="sfoot"><div class="row"><span class="dot ok"></span>Tiện ích: <b>bản 2.1.0</b></div><div class="row"><span class="dot ok"></span>Tab KHCN: đang mở</div><div class="row"><span class="dot ok"></span>Tab HEMIS: đang mở</div><div class="row"><span class="dot ok"></span>Google Sheet: đã nối</div>Phiên bản 2026.12.02</div></aside><main class="main"><div class="scr">
+<div class="top"><div><h1>Thống kê KHCN</h1><p>Dữ liệu KHCN 2024 – 2026 · cập nhật lúc 08:15 ngày 02/12 · bấm vào ô số để xem danh sách bài</p></div><div class="acts"><label class="sel">Từ <select><option>2024</option></select></label><label class="sel">đến <select><option>2026</option></select></label><button class="btn"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Tạo bảng<svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button></div></div><div class="kinds" role="tablist"><button class="tab" aria-selected="true">Thống kê số lượng</button><button class="tab" aria-selected="false">Danh sách bài</button></div>
+<div class="body"><div class="chips" style="margin-bottom:12px"><span class="chip">Loại: tạp chí<button class="cbtn" style="width:22px;height:22px"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span><span class="chip">Tính cho mọi đơn vị có tác giả</span></div><section class="card blk"><div class="card-h"><b>Số bài theo đơn vị và năm</b><div class="sp"></div><button class="btn sm"><svg class="ic" aria-hidden="true"><use href="#i-filter"/></svg>Bộ lọc</button><button class="btn sm"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Sao chép</button><span class="bctl"><button class="cbtn" title="Xuất Excel"><svg class="ic" aria-hidden="true"><use href="#i-sheet"/></svg></button><button class="cbtn"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="cbtn"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span></div><div class="blk-b"><div class="tw"><table class="tbl"><thead><tr><th class="stick">Đơn vị</th><th class="num grp">2024</th><th class="num grp">2025</th><th class="num grp">2026</th><th class="num grp">WoS/Scopus 2024</th><th class="num grp">WoS/Scopus 2025</th><th class="num grp">WoS/Scopus 2026</th><th class="num grp">Tổng</th></tr></thead><tbody><tr><td class="stick">Khoa Công trình</td><td class="num cell bl">38</td><td class="num cell bl">41</td><td class="num cell bl">45</td><td class="num cell bl">22</td><td class="num cell bl">25</td><td class="num cell bl">27</td><td class="num bl"><b>124</b></td></tr><tr><td class="stick">Khoa Kỹ thuật tài nguyên nước</td><td class="num cell bl">30</td><td class="num cell bl">33</td><td class="num cell bl">35</td><td class="num cell bl">18</td><td class="num cell bl">19</td><td class="num cell bl">22</td><td class="num bl"><b>98</b></td></tr><tr><td class="stick">Khoa Kinh tế và quản lý</td><td class="num cell bl">25</td><td class="num cell bl">27</td><td class="num cell bl">31</td><td class="num cell bl">9</td><td class="num cell bl">11</td><td class="num cell bl">12</td><td class="num bl"><b>83</b></td></tr><tr><td class="stick">Khoa Công nghệ thông tin</td><td class="num cell bl">20</td><td class="num cell bl">24</td><td class="num cell bl">26</td><td class="num cell bl">14</td><td class="num cell bl">16</td><td class="num cell bl">18</td><td class="num bl"><b>70</b></td></tr><tr><td class="stick">Khoa Cơ khí</td><td class="num cell bl">15</td><td class="num cell bl">17</td><td class="num cell bl">19</td><td class="num cell bl">8</td><td class="num cell bl">9</td><td class="num cell bl">11</td><td class="num bl"><b>51</b></td></tr><tr><td class="stick">Khoa Điện - Điện tử</td><td class="num cell bl">14</td><td class="num cell bl">16</td><td class="num cell bl">18</td><td class="num cell bl">9</td><td class="num cell bl">10</td><td class="num cell bl">12</td><td class="num bl"><b>48</b></td></tr><tr class="tot"><td class="stick">Tổng</td><td class="num bl">142</td><td class="num bl">158</td><td class="num bl">174</td><td class="num bl">80</td><td class="num bl">90</td><td class="num bl">102</td><td class="num bl">474</td></tr></tbody></table></div></div></section></div></div></main></div></div>
+<script>if(!location.hash)location.hash='#m18'</script></body></html>

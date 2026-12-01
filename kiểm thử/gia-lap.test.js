@@ -167,6 +167,7 @@ const hemis = (method, p, data) => {
 
   /* cac buoc cho man HEMIS / Danh sach them o duoi */
   if (fs.existsSync(path.join(__dirname, 'gia-lap-hemis.js'))) await require('./gia-lap-hemis.js')({ pg, APP, shot, idle, ok, writes, hem, errs, nv, dts, dtIn, tstt, ttCtl, OUT });
+  await require('./gia-lap-tongquan.js')({ pg, APP, shot, idle, ok });
   await require('./gia-lap-dongbo.js')({ pg, ctx, APP, shot, ok, errs });
 
   console.log('LỖI TRANG:', errs.length ? errs : 'không có');

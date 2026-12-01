@@ -341,6 +341,22 @@ const nPend = C => C ? C.rows.filter(r => r.act === 'them' && canTick(r) || r.ac
 export default {
   id: 'detai', title: 'Đề tài', on: ['detai', 'hemis', 'settings'], busy: ['hemis', 'detai'],
   badge: () => nPend(compute()),
+  get year() { return +yr; },
+  setYear(y) { yr = String(y); setPref('dt.year', +yr); sel.clear(); },
+  scan: () => quet(),
+  stat() { const C = compute(); if (!C) return null; const n = a => C.rows.filter(r => r.act === a).length; return { on: n('sua') + n('khop'), total: n('them') + n('sua') + n('khop'), y: +yr, xoa: n('xoa') }; },
+  /* buoc 2 Kiem tra: de tai can xem lai truoc khi day */
+  checks() {
+    const C = compute(); if (!C) return null;
+    return C.rows.filter(r => r.it && r.act !== 'khop' && !(done.get(r.k) && done.get(r.k).ok)).map(r => {
+      const it = r.it, is = [];
+      if (!it.ten) is.push(['err', 'Thiếu tên đề tài']);
+      if (it.noMa) is.push(['err', 'Thiếu mã trên KHCN: bổ sung trên KHCN hoặc nhập tay']);
+      if (it.needPick) is.push(['err', it.cap === '03' ? 'Cần chọn UBND tỉnh (ở bước 3)' : 'Cần chọn cơ quan chủ quản (ở bước 3)']);
+      (it.warn || []).forEach(w => is.push(['warn', w])); if (it.tam) is.push(['warn', 'Mã tạm']);
+      return { t: it.ten || '(chưa có tên)', sub: [it.ma, it.cn, it.src].filter(Boolean).join(' · '), is };
+    }).filter(x => x.is.length);
+  },
   acts: () => '<label class="sel">Năm báo cáo <select data-dt-yr aria-label="Năm báo cáo">' + [CY + 1, CY, CY - 1, CY - 2].map(y => '<option' + (String(y) === yr ? ' selected' : '') + '>' + y + '</option>').join('') + '</select></label><button class="btn" data-dt-scan>' + icon('refresh') + 'Quét lại</button>',
   sub() {
     if (!D.nv) return 'Đề tài · đang so với HEMIS';
