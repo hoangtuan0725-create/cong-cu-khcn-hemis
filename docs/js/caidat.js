@@ -4,6 +4,8 @@ import { screenHtml, icon, toast, copy, $ } from './ui.js';
 import { pref, setPref } from './store.js';
 import { emit } from './data.js';
 import { URL_RE, sheetUrl, setSheetUrl, who, setWho, ping } from './dongbo.js';
+import { drawer } from './ui.js';
+import { getAll } from './data.js';
 
 /* [khoa, nhom, ten, giai thich, mac dinh] */
 const OPTS = [
@@ -27,14 +29,18 @@ const scr = {
     el.addEventListener('click', async e => {
       if (e.target.closest('[data-db-copy]')) { try { const t = await (await fetch('Mã gắn vào Google Sheet.txt', { cache: 'no-cache' })).text(); copy(t, 'Đã sao chép mã, dán vào Apps Script'); } catch (x) { toast('Không tải được mã. Thử F5 rồi bấm lại.', 'err'); } return; }
       if (e.target.closest('[data-db-save]')) { await saveUrl(); return; }
+      if (e.target.closest('[data-db-share]')) { copy(sheetUrl(), 'Đã sao chép đường link. Đồng nghiệp dán vào Cài đặt → Đồng bộ chung trên máy họ.'); return; }
       if (e.target.closest('[data-db-off]')) { setSheetUrl(''); setPref('dongbo.sheet', null); scr.render(); }
+      if (e.target.closest('[data-sach]')) { thuSach(e.target.closest('[data-sach]')); return; }
     });
   },
   render() {
     const sh = pref('dongbo.sheet', null), on = URL_RE.test(sheetUrl());
     const st = on ? '<div class="note ok">' + icon('check') + '<div>Đã nối' + (sh ? ' với <a href="' + esc(sh.url) + '" target="_blank" rel="noopener">' + esc(sh.ten) + '</a>' : '') + '. Số liệu TT 83 nhập tay và danh sách đề tài nhập tay dùng chung cho mọi máy đã nối.</div></div>'
       : '<div class="note">' + icon('info') + '<div>Chưa nối. Số liệu nhập tay đang chỉ lưu trên máy này.</div></div>';
-    const dongbo = '<section class="card"><div class="card-h"><b>Đồng bộ chung (Google Sheet)</b></div><div class="card-b setgrp">' + st +
+    /* Tuan yeu cau 02/12: de link Google Sheet ngay day cho moi nguoi de tim; link Sheet lay tu chinh Sheet khi noi (khong ghi vao kho) */
+    const mo = on && sh ? '<div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px"><a class="btn pri" href="' + esc(sh.url) + '" target="_blank" rel="noopener">' + icon('sheet') + 'Mở Google Sheet dùng chung</a><button class="btn" data-db-share>' + icon('copy') + 'Sao chép đường link để gửi đồng nghiệp</button></div>' : '';
+    const dongbo = '<section class="card"><div class="card-h"><b>Đồng bộ chung (Google Sheet)</b></div><div class="card-b setgrp">' + st + mo +
       '<label class="fld"><span><b>Đường link của Sheet</b> <span class="muted small">(dạng https://script.google.com/macros/s/…/exec, xin người quản lý công cụ)</span></span>' +
       '<span class="row"><input class="inp" data-db-url value="' + esc(sheetUrl()) + '" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"><button class="btn pri" data-db-save>Lưu và thử</button>' + (on ? '<button class="btn" data-db-off>Ngắt</button>' : '') + '</span></label>' +
       '<label class="fld"><span><b>Tên của anh/chị</b> <span class="muted small">(ghi kèm mỗi lần cập nhật, các máy khác thấy)</span></span><input class="inp" data-db-ten value="' + esc(who()) + '" placeholder="Ví dụ: Nguyễn Hoàng Tuấn" autocomplete="name"></label>' +
@@ -47,12 +53,30 @@ const scr = {
       '<li>Gửi link cho đồng nghiệp qua kênh nội bộ; mỗi máy dán một lần. <b>Không đăng công khai</b>: ai có link là sửa được số liệu.</li></ol></details>' +
       '</div></section>';
     const groups = [...new Set(OPTS.map(o => o[1]))];
+    /* TAM THOI: doc thu phan he Sach de biet ten bang, ten truong (go sau khi xong) */
+    const kt = '<section class="card"><div class="card-h"><b>Đọc thử phân hệ Sách HEMIS (tạm)</b></div><div class="card-b setgrp"><p class="muted small" style="margin:0 0 8px">Chỉ đọc. Cần đăng nhập HEMIS trên Chrome.</p><button class="btn" data-sach>' + icon('search') + 'Đọc thử phân hệ Sách</button></div></section>';
     $('[data-body]', root).innerHTML = '<div class="setlist">' + dongbo + groups.map(g => '<section class="card"><div class="card-h"><b>' + esc(g) + '</b></div><div class="card-b setgrp">' +
       OPTS.filter(o => o[1] === g).map(([k, , t, h]) => '<label class="setrow"><input type="checkbox" data-cd="' + k + '"' + (setting(k) ? ' checked' : '') + '><span><b>' + esc(t) + '</b><span class="muted small">' + esc(h) + '</span></span></label>').join('') +
-      '</div></section>').join('') + '</div>';
+      '</div></section>').join('') + kt + '</div>';
   }
 };
 export default scr;
+
+/* TAM THOI: tim ten bang sach tren HEMIS (trang nckh/khch-sach-xuat-ban), xem 2 cuon dau va ten cac truong */
+let lastSach = '';
+document.addEventListener('click', e => { if (e.target.closest('[data-sach-copy]')) copy(lastSach, 'Đã sao chép, dán gửi Claude'); });
+async function thuSach(btn) {
+  btn.disabled = true; const old = btn.innerHTML; btn.innerHTML = icon('refresh') + 'Đang đọc…';
+  const out = [];
+  try {
+    for (const ent of ['KHCH_SACH_XUAT_BAN', 'KHCN_SACH_XUAT_BAN', 'KHCN_SACH', 'KHCN_SACH_DA_XUAT_BAN']) {
+      try { const L = await getAll(ent); out.push(ent + ': ĐỌC ĐƯỢC ' + L.length + ' bản ghi'); if (L.length) { out.push('Các trường: ' + Object.keys(L[0]).join(', ')); L.slice(0, 2).forEach((x, i) => out.push('Cuốn ' + (i + 1) + ': ' + JSON.stringify(x))); } break; }
+      catch (x) { out.push(ent + ': ' + x.message); }
+    }
+    lastSach = 'Đọc thử phân hệ Sách HEMIS\n' + out.join('\n');
+    drawer({ title: 'Kết quả đọc thử phân hệ Sách', wide: true, body: '<p>Bấm <b>Sao chép kết quả</b> rồi dán gửi Claude.</p><p><button class="btn pri" data-sach-copy>' + icon('copy') + 'Sao chép kết quả</button></p><pre class="small" style="white-space:pre-wrap;word-break:break-all">' + esc(lastSach) + '</pre>' });
+  } finally { btn.disabled = false; btn.innerHTML = old; }
+}
 
 async function saveUrl() {
   const u = ($('[data-db-url]', root).value || '').trim();

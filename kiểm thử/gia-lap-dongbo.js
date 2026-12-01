@@ -38,6 +38,7 @@ module.exports = async ({ pg, ctx, APP, shot, ok, errs }) => {
   ok(/chưa mở cho công cụ|chưa đúng/.test(await pg.locator('.toast').last().innerText()), 'link không phải Apps Script (trả trang đăng nhập) thì báo hướng dẫn Deploy');
   await pg.fill('[data-db-url]', SURL); await pg.click('[data-db-save]');
   await pg.waitForSelector('.setlist .note.ok'); ok(/Đã nối với Bảng thử/.test(await pg.locator('.setlist .note.ok').innerText()), 'link đúng: Cài đặt hiện "Đã nối" kèm tên Sheet');
+  ok(await pg.locator('.setlist a.btn[href="https://docs.google.com/spreadsheets/d/x/edit"]').count() === 1, 'đã nối: Cài đặt có nút "Mở Google Sheet dùng chung" trỏ đúng Sheet');
   await pg.click('.howto summary'); await shot('18 Cài đặt đồng bộ chung');
   await pg.click('[data-db-copy]'); await pg.waitForTimeout(400);
   const clip = await pg.evaluate(() => navigator.clipboard.readText().catch(() => ''));
