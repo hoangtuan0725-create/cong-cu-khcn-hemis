@@ -258,7 +258,7 @@ const scr = {
         prow('P1 Bài trong nước được công nhận', 'từ HEMIS', '<span data-v="p1"></span>', 1, 'p1q') +
         prow('P2 Bài WoS/Scopus', 'từ HEMIS', '<span data-v="p2"></span>', 2, 'p2q') +
         prow('P3 Giải pháp hữu ích', tsrc, '<span data-v="gp"></span>', 3, 'gpq') +
-        prow('P3 Sách chuyên khảo', 'nhập tay', cin('sach', '', 'Số sách chuyên khảo trong năm'), 3, 'sachq') +
+        prow('P3 Sách chuyên khảo', R.on ? 'nhập tay, dùng chung qua Google Sheet (BANG_6A ô C9)' : 'nhập tay, lưu trên máy này', cin('sach', '', 'Số sách chuyên khảo trong năm'), 3, 'sachq') +
         prow('P4 Bằng sáng chế', tsrc, '<span data-v="p4"></span>', 5, 'p4q') +
         '<tr class="tot"><td>Tổng P</td><td></td><td></td><td class="num" data-v="P"></td></tr>') +
         '<div class="more" data-v="pnote"></div>', R.on ? { tools: '<button class="btn sm" data-p9>' + icon('up') + 'Ghi số P9 lên Sheet</button>' } : {}) +
