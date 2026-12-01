@@ -174,6 +174,13 @@ const hemis = (method, p, data) => {
   const clip = await pg.evaluate(() => navigator.clipboard.readText());
   ok(clip.split('\r\n').length > 3, 'sao chép bảng dán Excel được (' + clip.split('\r\n').length + ' dòng)');
   await pg.click('[data-unf="*"]');
+  /* cach tinh theo tac gia thu nhat (Tuan yeu cau 02/12) */
+  await pg.click('[data-scr="tonghop"] [data-opt]'); await pg.waitForSelector('#o-cm');
+  const nWhole = await pg.locator('[data-scr="tonghop"] table.pv tbody tr').count();
+  await pg.selectOption('#o-cm', 'first'); await pg.waitForTimeout(400); await pg.keyboard.press('Escape');
+  const pvInfo = await pg.locator('[data-scr="tonghop"] .pvinfo').first().innerText().catch(() => pg.locator('[data-scr="tonghop"]').innerText());
+  ok(/Mỗi bài tính cho đơn vị của tác giả thứ nhất/.test(pvInfo), 'Cách tính "Tính cho đơn vị của tác giả thứ nhất": bảng ghi rõ cách tính (' + nWhole + ' dòng trước khi đổi)');
+  await pg.click('[data-scr="tonghop"] [data-opt]'); await pg.waitForSelector('#o-cm'); await pg.selectOption('#o-cm', 'whole'); await pg.waitForTimeout(300); await pg.keyboard.press('Escape');
 
   /* cac buoc cho man HEMIS / Danh sach them o duoi */
   if (fs.existsSync(path.join(__dirname, 'gia-lap-hemis.js'))) await require('./gia-lap-hemis.js')({ pg, APP, shot, idle, ok, writes, hem, errs, nv, dts, dtIn, tstt, ttCtl, OUT });
