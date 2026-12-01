@@ -53,6 +53,9 @@ module.exports = async ({ pg, ctx, APP, shot, ok, errs }) => {
   ok(await pg.locator(S('tt83') + ' [data-in="m12_0"]').inputValue() === '5000' && await pg.locator(S('tt83') + ' [data-in="sach"]').inputValue() === '4', 'người học và sách lấy từ Sheet điền sẵn vào ô');
   const k61 = (await pg.locator(S('tt83') + ' .kpi').nth(2).innerText()).replace(/\s+/g, ' ');
   ok(/11,10%/.test(k61) && /Tạm tính trung bình 2 năm 2024, 2025/.test(k61), '6.1 tạm tính trung bình 2 năm như Bảng tính của phòng: 11,10% (' + k61.slice(0, 80) + ')');
+  const tags = (await pg.locator(S('tt83') + ' [data-blk="tt83.sanpham"] tbody').innerText()).replace(/\s+/g, ' ');
+  ok((tags.match(/Lấy từ HEMIS/g) || []).length === 4 && (tags.match(/Lấy từ Sheet/g) || []).length === 1, 'bảng sản phẩm: thẻ nguồn "Lấy từ HEMIS" ở P1, P2, GPHI, sáng chế; "Lấy từ Sheet" ở sách chuyên khảo');
+  await pg.locator(S('tt83') + ' [data-blk="tt83.sanpham"]').screenshot({ path: require('path').join(process.env.ANH || require('os').tmpdir() + '/anh-kiem-thu', '19b Thẻ nguồn sản phẩm.png') });
   await shot('19 TT83 dùng chung Google Sheet');
 
   /* nhap so nguoi hoc: hoi ten mot lan, ghi len Sheet kem ten */
