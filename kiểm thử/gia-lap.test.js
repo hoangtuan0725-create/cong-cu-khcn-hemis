@@ -76,6 +76,16 @@ const nv = [nvOf(dts.find(d => d.ma === 'DT2-0')), nvOf(dts.find(d => d.ma === '
   { id: 'nOLD1', mA_NHIEM_VU: 'OLD-1', teN_NHIEM_VU: 'Đề tài cũ ngoài phạm vi', phaN_CAP_NHIEM_VU: '02', cO_QUAN_CHU_QUAN: '11', tG_BAT_DAU: '2020-01-01T00:00:00', nguoI_CHU_TRI: 'TS. Cũ', tonG_KINH_PHI: 5 }, { id: 'nCS1', mA_NHIEM_VU: 'CS-OLD-1', teN_NHIEM_VU: 'Đề tài cơ sở từ QĐ cũ', phaN_CAP_NHIEM_VU: '04', cO_QUAN_CHU_QUAN: '11', tG_BAT_DAU: '2025-01-01T00:00:00' }];
 const writes = [];
 const hemis = (method, p, data) => {
+  /* Ban lam viec HEMIS: dem tu chinh du lieu gia (Truong) */
+  if (p.includes('/KHCN_DOT_BAO_CAO/getDataDashboard/')) {
+    const c = +p.split('getDataDashboard/')[1].split('/')[0], L = (l, v) => ({ name: null, label: l, val: v }), lo = x => String(x.loaI_GIAI_PHAP || '').padStart(2, '0');
+    const qt = hem.filter(x => x.taP_CHI_QUOC_TE).length;
+    const data = c === 1 ? [L('Số lượng nhiệm vụ KHCN', nv.length), L('Số bài báo đã công bố trong nước', hem.length - qt), L('Số bài báo đã công bố quốc tế', qt)]
+      : c === 2 ? [['01', 'Cấp Quốc gia '], ['02', 'Cấp Bộ'], ['03', 'Cấp Tỉnh/Thành phố'], ['04', 'Cấp Cơ sở '], ['05', 'Khác']].map(([k, l]) => L(l, nv.filter(x => x.phaN_CAP_NHIEM_VU === k).length))
+      : c === 13 ? [L('Sáng chế', tstt.filter(x => lo(x) === '01').length), L('Giải pháp hữu ích', tstt.filter(x => lo(x) === '02').length), L('Giống cây trồng', 0)]
+      : c === 14 ? [L('Chuyên khảo', 1), L('Giáo trình', 1)] : [];
+    return { status: 200, text: JSON.stringify({ success: true, data }) };
+  }
   if (p.endsWith('/GetData')) { const src = p.includes('KHCN_GIAI_PHAP_SANG_CHE_DON_VI') ? tstt : p.includes('KHCN_NHIEM_VU_KHCN') ? nv : hem, pg = data.pageInfo.page, ps = data.pageInfo.pageSize; return { status: 200, text: JSON.stringify({ success: true, data: src.slice((pg - 1) * ps, pg * ps) }) }; }
   if (p.includes('KHCN_NHIEM_VU_KHCN')) {
     const m = p.match(/\/DetailWithPermission\/([^?]+)/); if (m) return { status: 200, text: JSON.stringify({ success: true, data: Object.assign({}, nv.find(x => x.id === m[1])) }) };

@@ -17,8 +17,8 @@ export const D = {
   busy: {}      // viec dang chay: { scan: 'Dang ...' }
 };
 export const loadCache = async () => {
-  const [scan, stats, loai, hemis] = await Promise.all(['scan', 'stats', 'loai', 'hemis'].map(k => S.get('data.' + k)));
-  Object.assign(D, { scan: scan || null, stats: stats || null, loai: loai || null, hemis: hemis || null });
+  const [scan, stats, loai, hemis, dash] = await Promise.all(['scan', 'stats', 'loai', 'hemis', 'dash'].map(k => S.get('data.' + k)));
+  Object.assign(D, { scan: scan || null, stats: stats || null, loai: loai || null, hemis: hemis || null, dash: dash || null });
 };
 const busy = (k, txt) => { if (txt) D.busy[k] = txt; else delete D.busy[k]; emit('busy', k); };
 
@@ -174,6 +174,23 @@ export const loadHemis = async () => {
     await S.set('data.hemis', D.hemis);
     emit('hemis');
     return D.hemis;
+  } finally { busy('hemis'); }
+};
+
+/* So dem tren Ban lam viec HEMIS (Tuan lay dia chi bang F12 ngay 02/12/2026): ma 1 = 3 o dau trang (nhiem vu, bai bao trong nuoc, quoc te),
+   2 = nhiem vu theo cap (Quoc gia, Bo, Tinh, Co so, Khac), 13 = tai san tri tue (Sang che, Giai phap huu ich...), 14 = sach (Chuyen khao, ...).
+   Ngay ghi kieu "Wed Dec 02 2026" nhu trang HEMIS; dang yyyy-mm-dd cung chay. D.dash = { at, 1: [{label, val}], 2: [...], 13: [...], 14: [...] } */
+export const loadDash = async () => {
+  const d = new Date(), out = { at: Date.now() };
+  try {
+    busy('hemis', 'Đang lấy số đếm trên Bàn làm việc HEMIS…');
+    for (const c of [1, 2, 13, 14]) {
+      const base = HEMIS_BASE + 'KHCN_DOT_BAO_CAO/getDataDashboard/' + c + '/' + DV + '/2034/';
+      let j; try { j = await B.hemis('GET', base + d.toDateString()); } catch (e) { if (B.isLogin(e)) throw e; j = await B.hemis('GET', base + d.toISOString().slice(0, 10)); }
+      out[c] = (j.data || []).map(x => ({ label: String(x.label || '').trim(), val: +x.val || 0 }));
+    }
+    D.dash = out; await S.set('data.dash', D.dash); emit('hemis');
+    return D.dash;
   } finally { busy('hemis'); }
 };
 
