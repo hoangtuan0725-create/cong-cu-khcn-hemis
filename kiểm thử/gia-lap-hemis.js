@@ -312,8 +312,17 @@ wb.save(sys.argv[1])`, fx]);
   await ttTab('boqua');
   const bq = await pg.locator(DT + ' [data-blk="tt.bang"] tbody').innerText();
   ok(await pg.locator(DT + ' [data-blk="tt.bang"] [data-ck]').count() === 0, 'tab Bỏ qua không có ô tick');
-  ok(/Đơn chưa thành bằng/.test(bq) && /Chưa có số bằng thử/.test(bq) && /Ngoài năm 2026/.test(bq) && (bq.match(/nhập nhầm loại/g) || []).length === 2, 'tab Bỏ qua: đơn ký số, chưa có số bằng, ngoài năm, 2 bản ghi KHCN nhập nhầm loại');
+  ok(/Đơn chưa thành bằng/.test(bq) && /Chưa có số bằng thử/.test(bq) && /Ngoài năm 2026/.test(bq) && (bq.match(/nhập nhầm loại|ghi vào ô Ghi chú/g) || []).length === 2, 'tab Bỏ qua: đơn ký số, chưa có số bằng, ngoài năm, 2 bản ghi KHCN nhập nhầm loại hoặc chưa ghi số bằng');
   ok(!(await pg.locator(DT + ' [data-tab="xoa"]').count()), 'không có tab Xoá');
+  /* trang chi tiet KHCN dung cau truc that (02/12/2026, ten nguoi bia): so bang nam trong Ghi chu; ban ghi khac chi co so don trong ten tep */
+  const P = await pg.evaluate(async () => {
+    const m = await import('./js/tstt.js'), dl = rows => new DOMParser().parseFromString('<div><dl class="dl-horizontal">' + rows.map(([t, d, id]) => '<dt> ' + t + ' </dt><dd' + (id ? ' id="' + id + '"' : '') + '> ' + d + ' </dd>').join('') + '</dl></div>', 'text/html');
+    const a = m.parseDetail(dl([['Loại hoạt động', '<t>Bằng độc quyền sáng chế </t>'], ['Tên', 'PHƯƠNG PHÁP THỬ MỘT'], ['Nội dung', 'abc'], ['Ghi chú', 'Số bằng độc quyền sáng chế: 61934 Số đơn: 1-2025-04656 Ngày nộp đơn: 02/07/2025 Ngày đc cấp QĐ: 29/09/2026 Cấp theo QĐ số: 140661/QĐ-SHTT'], ['Địa điểm', 'Trường Đại học Thủy Lợi 175 Tây Sơn'], ['Thời gian bắt đầu', '29/09/2026'], ['Thời gian kết thúc', '29/09/2046'], ['Chủ nhiệm/Tác giả/Hướng dẫn chính *', 'Nguyễn Văn Thử&lt;thunv&gt;', 'listchutri'], ['Thành viên tham gia', 'Trần Thị Mẫu&lt;mautt&gt;,Lê Văn Giả', 'listthamgia']]), 4);
+    const b = m.parseDetail(dl([['Loại hoạt động', '<t>Bằng độc quyền giải pháp hữu ích</t>'], ['Tên', 'Quy trình thử hai'], ['Ghi chú', ''], ['Địa điểm', 'Trường Đại học Thuỷ lợi'], ['Thời gian bắt đầu', '08/01/2026'], ['Chủ nhiệm/Tác giả/Hướng dẫn chính *', 'Hồ Thử&lt;hothu&gt;', 'listchutri'], ['Tệp đính kèm', '<a href="#">2-2025-01216_signed(3).pdf</a>']]), 6);
+    return { a, b };
+  });
+  ok(P.a.so === '61934' && P.a.don === '1-2025-04656' && P.a.ngayDon === '2025-07-02' && P.a.ngay === '2026-09-29' && P.a.nam === 2026 && P.a.qd === '140661/QĐ-SHTT' && P.a.tg === 'Nguyễn Văn Thử, Trần Thị Mẫu, Lê Văn Giả' && /Thủy Lợi/.test(P.a.dia) && !P.a.warn.length && P.a.loai === '01', 'KHCN thật: đọc số bằng, số đơn, ngày nộp, ngày cấp, số QĐ trong Ghi chú; tác giả từ chủ trì + thành viên (' + JSON.stringify(P.a).slice(0, 200) + ')');
+  ok(P.b.so === '' && P.b.don === '2-2025-01216' && P.b.ngay === '2026-01-08' && P.b.warn.length === 1 && P.b.loai === '02', 'KHCN thật, Ghi chú trống: lấy số đơn từ tên tệp, ngày cấp tạm theo Thời gian bắt đầu kèm cảnh báo');
   ok(await pg.locator(DT + ' [data-tab="lone"]').count() === 1 && /Chỉ có trên HEMIS \(\d+\)/.test(await pg.locator(DT + ' [data-tab="lone"]').innerText()), 'có tab "Chỉ có trên HEMIS" cho bằng trên HEMIS chưa khớp KHCN/Excel');
   await ttTab('them');
   const wt = writes.length, hn = tstt.length;
