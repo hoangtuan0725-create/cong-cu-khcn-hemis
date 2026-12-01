@@ -13,9 +13,13 @@
 //  - /KhoaHocKhac/ToanBoKhoaHocKhac?page=N&currentFilter=&loai=4|6&from=&target=&iprivate=false&tt=0&chutri=&diachi=null&khoa=&nopoint=null:
 //    mỗi bản ghi là một <tr> có <td>, id lấy từ ShowDeTails('id') (hoặc hàm Show...( id ) khác) trong ondblclick/onclick/HTML của dòng.
 //    Trang vượt quá cuối trả bảng không có dòng (hoặc lặp lại trang cuối). Phân trang không ổn định: quét 2 lượt (3 nếu còn id mới).
-//  - POST /KhoaHocKhac/DetailsKhoaHocKhac (form id) trả các cặp <dt>/<dd>. Khoá dt so khớp theo norm(): Tên (tên sáng chế/giải pháp/bằng...),
-//    Số bằng (hoặc Số văn bằng, Mã số, Số đăng ký), Số đơn, Ngày nộp đơn, Số QĐ (hoặc Số quyết định), Ngày cấp (dd/mm/yyyy), Năm cấp,
-//    Chủ bằng (hoặc Chủ sở hữu), Tác giả, Nơi cấp. Thiếu trường nào thì để trống, không đoán.
+//  - POST /KhoaHocKhac/DetailsKhoaHocKhac (form id) trả <dl> các cặp <dt>/<dd>. ĐÃ THỬ DỮ LIỆU THẬT 02/12/2026: các dt là Loại hoạt động, Tên,
+//    Nội dung, Ghi chú, Địa điểm, Thời gian bắt đầu, Thời gian kết thúc, Kinh phí, Chủ nhiệm/Tác giả/Hướng dẫn chính (#listchutri),
+//    Thành viên tham gia (#listthamgia), Tệp đính kèm, Đường dẫn. KHÔNG có ô Số bằng riêng: số bằng, số đơn, ngày nộp đơn, ngày cấp, số QĐ
+//    nằm trong Ghi chú dạng chữ tự do, ví dụ "Số bằng độc quyền sáng chế: 61934 Số đơn: 1-2025-04656 Ngày nộp đơn: 02/07/2025
+//    Ngày đc cấp QĐ: 29/09/2026 Cấp theo QĐ số: 140661/QĐ-SHTT"; nhiều bản ghi để trống Ghi chú, số đơn chỉ có trong tên tệp đính kèm.
+//    Đọc Ghi chú trước; vẫn nhận dt riêng (Số bằng, Ngày cấp…) nếu có. Thiếu ngày cấp thì tạm lấy Thời gian bắt đầu (có cảnh báo).
+//    Bản ghi không có số bằng: khớp HEMIS theo số đơn rồi theo tên; không khớp thì Bỏ qua, nhắc ghi số bằng vào Ghi chú trên KHCN.
 //  - Không tải file bằng.
 import { esc, norm, vnDate, pad, sleep, pool, DV, fmtTime } from './core.js';
 import { downloadXlsx } from './xlsx.js';
@@ -115,13 +119,26 @@ async function scanLoai(loai, seen, got) {
     prev = sig; rs.forEach(r => { got.add(r.id); const o = seen.get(r.id); seen.set(r.id, { loai: +loai || (o && o.loai) || 0, st: r.st || (o && o.st) || '' }); });
   }
 }
-const parseDetail = (doc, loai) => {
+const pick = (re, s) => { const m = String(s || '').match(re); return m ? m[1].trim().replace(/[.,;]+$/, '') : ''; };
+const names = s => String(s || '').split(/[,;\n]/).map(x => x.replace(/<[^>]*>/g, '').replace(/\*/g, '').trim()).filter(Boolean);
+export const parseDetail = (doc, loai) => {
   const dd = {}; doc.querySelectorAll('dt').forEach(dt => { const v = dt.nextElementSibling; if (v && v.tagName === 'DD') dd[norm(dt.textContent)] = v.textContent.replace(/\s+/g, ' ').trim(); });
   const g = (...res) => { for (const re of res) { const k = Object.keys(dd).find(x => re.test(x)); if (k) return dd[k]; } return ''; };
-  const ngay = isoAll(g(/^ngaycap/))[0] || '', qd = g(/^soqd/, /^soquyetdinh/), nam = ngay ? +ngay.slice(0, 4) : +(g(/^namcap/).match(/\d{4}/) || [])[0] || yrOf(qd);
+  /* Ghi chu tu do tren KHCN (that): "So bang doc quyen sang che: 61934 So don: 1-2025-04656 Ngay nop don: 02/07/2025 Ngay dc cap QD: 29/09/2026 Cap theo QD so: 140661/QD-SHTT" */
+  const note = g(/^ghichu/), att = g(/^tepdinhkem/), D1 = '(\\d{1,2}\\/\\d{1,2}\\/\\d{4})';
+  const soN = pick(/(?:số\s*(?:văn\s*)?bằng[^:：]*|bằng\s*số)\s*[:：]\s*([A-Za-z0-9][\w\-\/.]*)/i, note);
+  const donN = pick(/số\s*đơn[^:：]*[:：]\s*([0-9]-\d{4}-\d{4,6})/i, note) || pick(/(?<![\d-])([12]-\d{4}-\d{4,6})(?!\d)/, note + ' ' + att);
+  const ngayDonN = isoAll(pick(new RegExp('ngày\\s*nộp\\s*đơn[^:：]*[:：]\\s*' + D1, 'i'), note))[0] || '';
+  const ngayCapN = isoAll(pick(new RegExp('ngày[^:：]{0,25}cấp[^:：]*[:：]\\s*' + D1, 'i'), note))[0] || '';
+  const qdN = pick(/(?:QĐ\s*số|số\s*QĐ|quyết\s*định\s*số)[^:：]*[:：]\s*([^\s,;]+)/i, note);
+  const tb = isoAll(g(/^thoigianbatdau/))[0] || '', warn = [];
+  let ngay = ngayCapN || isoAll(g(/^ngaycap/))[0] || '';
+  if (!ngay && tb) { ngay = tb; warn.push('Ngày cấp lấy theo “Thời gian bắt đầu” trên KHCN, kiểm tra'); }
+  const qd = qdN || g(/^soqd/, /^soquyetdinh/), nam = ngay ? +ngay.slice(0, 4) : +(g(/^namcap/).match(/\d{4}/) || [])[0] || yrOf(qd);
   const ten = g(/^ten(sangche|giaiphap|bang|khoahoc|cong|hoatdong)/, /^ten$/, /^ten/);
-  return { src: 'KHCN', qt: false, loai: loai === 6 ? '02' : '01', so: g(/^sobang/, /^sovanbang/, /^maso/, /^sodangky/), ten, don: g(/^sodon/), ngayDon: isoAll(g(/^ngaynop/))[0] || '',
-    qd, ngay, nam, chu: g(/^chubang/, /^chusohuu/), dia: '', tg: g(/^tacgia/, /^nhomtacgia/), noiCap: g(/^noicap/, /^coquancap/, /^tochuccap/), warn: [], kind: ten + ' ' + g(/loai/, /hinhthuc/) };
+  const tg = names(g(/^chunhiem/, /^tacgia/, /^nhomtacgia/)).concat(names(g(/^thanhvien/))).join(', ');
+  return { src: 'KHCN', qt: false, loai: loai === 6 ? '02' : '01', so: soN || g(/^sobang/, /^sovanbang/, /^maso/, /^sodangky/), ten, don: donN || g(/^sodon/), ngayDon: ngayDonN || isoAll(g(/^ngaynop/))[0] || '',
+    qd, ngay, nam, chu: g(/^chubang/, /^chusohuu/), dia: g(/^diadiem/), tg, noiCap: g(/^noicap/, /^coquancap/, /^tochuccap/), warn, kind: ten + ' ' + g(/^loaihoatdong/, /loai/, /hinhthuc/) };
 };
 const MISS = { 4: 'sáng chế', 6: 'giải pháp hữu ích' };
 const missing = () => D.tstt && D.tstt.n ? [4, 6].filter(l => !D.tstt.n['l' + l]).map(l => 'Không quét được ' + MISS[l] + ' nào trên KHCN (loại ' + l + '), kiểm tra lại.') : [];
@@ -170,6 +187,7 @@ function merged() {
     it.qt = !!(e && e.qt); it.src = e ? (h ? 'Excel + KHCN' : 'Excel') : 'KHCN';
     if (!it.noiCap && !it.qt && /^\d+$/.test(norm(it.so))) it.noiCap = CUC;
     it.st = h ? h.st : ''; if (h && h.other) it.warn.push('KHCN xếp ở loại khác');
+    if (h && h.warn) h.warn.forEach(w => it.warn.push(w));
     if (e && !(h && h.ngay)) e.warn.forEach(w => it.warn.push(w));
     if (e && h) {
       const dif = [['ten', 'tên'], ['ngay', 'ngày cấp'], ['loai', 'loại']].filter(([f]) => e[f] && h[f] && (f === 'ten' ? norm(e[f]) !== norm(h[f]) : e[f] !== h[f])).map(q => q[1]);
@@ -177,7 +195,7 @@ function merged() {
       if (dif.length) it.warn.push('KHCN và Excel khác nhau: ' + dif.join(', ') + ' (dùng giá trị KHCN)');
     }
     if (e && !h && D.tstt) it.warn.push('Chỉ có trong Excel, nên khai bổ sung lên KHCN');
-    if (!it.key) it.skip = /đơn|ký số/i.test(it.so) ? 'Đơn chưa thành bằng (chưa có số bằng)' : !e ? 'Chưa có số bằng. KHCN có thể nhập nhầm loại' : 'Chưa có số bằng';
+    if (!it.key) it.skip = /đơn|ký số/i.test(it.so) ? 'Đơn chưa thành bằng (chưa có số bằng)' : !e ? 'Chưa có số bằng trên KHCN (ghi vào ô Ghi chú: “Số bằng …: …”)' : 'Chưa có số bằng';
     else if (!e && NOT_PATENT.test(it.ten + ' ' + it.so)) it.skip = 'Tên cho thấy không phải bằng. KHCN có thể nhập nhầm loại';
     return it;
   });
@@ -195,7 +213,8 @@ function merged() {
   return items;
 }
 const cur = h => ({ so: h.sO_BANG, loai: h.loaI_GIAI_PHAP, ten: h.teN_GIAI_PHAP, don: h.sO_DON, ngayDon: d10(h.ngaY_NOP_DON), qd: h.quyeT_DINH_CAP_BANG, ngay: d10(h.ngaY_CAP), nam: h.naM_DUOC_CAP_BANG, chu: h.chU_BANG, tg: h.taC_GIA_SANG_CHE, noiCap: h.tO_CHUC_CAP_BANG });
-const same = (f, a, b) => { a = a == null ? '' : a; b = b == null ? '' : b; return ['so', 'ten', 'chu', 'tg', 'noiCap'].includes(f) ? norm(a) === norm(b) : String(a).trim() === String(b).trim(); };
+const nameSet = s => names(s).map(norm).filter(Boolean).sort().join('|');
+const same = (f, a, b) => { a = a == null ? '' : a; b = b == null ? '' : b; if (f === 'tg') return nameSet(a) === nameSet(b); return ['so', 'ten', 'chu', 'tg', 'noiCap'].includes(f) ? norm(a) === norm(b) : String(a).trim() === String(b).trim(); };
 const shown = (f, v) => f === 'loai' ? (LOAI[v] || v) : f === 'ngay' || f === 'ngayDon' ? vnDate(v) : String(v == null ? '' : v);
 const compute = () => {
   const H = D.hemis && D.hemis.sc; if (!H) return null;
@@ -203,19 +222,27 @@ const compute = () => {
   const byMa = new Map(), bySo = new Map(), used = new Set(), rows = [], Y = +yr;
   H.forEach(h => { const a = norm(h.mA_GIAI_PHAP), b = norm(h.sO_BANG); if (a && !byMa.has(a)) byMa.set(a, h); if (b && !bySo.has(b)) bySo.set(b, h); });
   const items = merged(); let n = 0;
+  const yOf = h => +String(h.naM_DUOC_CAP_BANG || '').slice(0, 4) || +(String(h.ngaY_CAP || '').match(/\d{4}/) || [])[0] || 0;
+  const byDon = new Map(), byTenH = new Map();
+  H.forEach(h => { const d = norm(h.sO_DON), t = norm(h.teN_GIAI_PHAP); if (d && !byDon.has(d)) byDon.set(d, h); if (t.length > 5 && !byTenH.has(t)) byTenH.set(t, h); });
   items.forEach(it => {
+    /* KHCN chua ghi so bang: khop HEMIS theo so don, roi theo ten (so lieu that 02/12: nhieu ban ghi de trong Ghi chu) */
+    let h0 = null;
+    if (!it.key && /^Chưa có số bằng/.test(it.skip)) {
+      const hd = it.don ? byDon.get(norm(it.don)) : null, ht = byTenH.get(norm(it.ten)); h0 = hd || ht || null;
+      if (h0) { it.skip = ''; it.so = h0.sO_BANG || h0.mA_GIAI_PHAP; it.key = norm(it.so); if (!it.nam) it.nam = yOf(h0); it.warn.push('KHCN chưa ghi số bằng (khớp HEMIS theo ' + (hd ? 'số đơn' : 'tên') + '), nên ghi vào Ghi chú trên KHCN'); }
+    }
     if (!it.skip && !it.nam) it.skip = 'Thiếu năm cấp';
     if (!it.skip && it.nam !== Y) it.skip = 'Ngoài năm ' + yr + ' (cấp năm ' + it.nam + ')';
     if (it.skip) { rows.push({ k: 'b:' + it.k, act: 'boqua', it, why: it.skip }); return; }
     n++;
-    const h = byMa.get(it.key) || bySo.get(it.key);
+    const h = h0 || byMa.get(it.key) || bySo.get(it.key);
     if (!h) { rows.push({ k: 'a:' + it.k, act: 'them', it }); return; }
     if (used.has(h.id)) return; used.add(h.id);
     const c = cur(h), diffs = CMP.filter(f => it[f] !== '' && it[f] != null && it[f] !== 0 && !same(f, c[f], it[f]));
     rows.push(diffs.length ? { k: 's:' + h.id, act: 'sua', it, h, diffs, c } : { k: 'h:' + h.id, act: 'khop', it, h });
   });
   /* bang tren HEMIS cap trong nam nhung khong khop muc nao cua KHCN/Excel (vd Cowork da day tu Excel): van hien, khong xoa (Tuan 02/12) */
-  const yOf = h => +String(h.naM_DUOC_CAP_BANG || '').slice(0, 4) || +(String(h.ngaY_CAP || '').match(/\d{4}/) || [])[0] || 0;
   H.forEach(h => { if (used.has(h.id) || yOf(h) !== Y) return; const c = cur(h); rows.push({ k: 'l:' + h.id, act: 'lone', h, it: { k: 'l:' + h.id, so: c.so || h.mA_GIAI_PHAP, ten: c.ten, loai: String(c.loai || '').padStart(2, '0'), ngay: c.ngay, chu: c.chu, tg: c.tg, src: 'HEMIS', warn: [], parts: [] } }); });
   rows.sort((a, b) => String(a.it.ngay).localeCompare(String(b.it.ngay)) || String(a.it.so).localeCompare(String(b.it.so)));
   const C = { rows, n, nSc: rows.filter(r => r.act !== 'boqua' && r.it.loai === '01').length, nGp: rows.filter(r => r.act !== 'boqua' && r.it.loai === '02').length, nHemis: H.filter(h => +h.naM_DUOC_CAP_BANG === Y).length };

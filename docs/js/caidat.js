@@ -4,9 +4,6 @@ import { screenHtml, icon, toast, copy, $ } from './ui.js';
 import { pref, setPref } from './store.js';
 import { emit } from './data.js';
 import { URL_RE, sheetUrl, setSheetUrl, who, setWho, ping } from './dongbo.js';
-import { drawer } from './ui.js';
-import { getAll } from './data.js';
-import * as B from './bridge.js';
 
 /* [khoa, nhom, ten, giai thich, mac dinh] */
 const OPTS = [
@@ -32,8 +29,6 @@ const scr = {
       if (e.target.closest('[data-db-save]')) { await saveUrl(); return; }
       if (e.target.closest('[data-db-share]')) { copy(sheetUrl(), 'Đã sao chép đường link. Đồng nghiệp dán vào Cài đặt → Đồng bộ chung trên máy họ.'); return; }
       if (e.target.closest('[data-db-off]')) { setSheetUrl(''); setPref('dongbo.sheet', null); scr.render(); }
-      if (e.target.closest('[data-sach]')) { thuSach(e.target.closest('[data-sach]')); return; }
-      if (e.target.closest('[data-ttkhcn]')) { thuBang(e.target.closest('[data-ttkhcn]')); return; }
     });
   },
   render() {
@@ -55,51 +50,12 @@ const scr = {
       '<li>Gửi link cho đồng nghiệp qua kênh nội bộ; mỗi máy dán một lần. <b>Không đăng công khai</b>: ai có link là sửa được số liệu.</li></ol></details>' +
       '</div></section>';
     const groups = [...new Set(OPTS.map(o => o[1]))];
-    /* TAM THOI: doc thu phan he Sach de biet ten bang, ten truong (go sau khi xong) */
-    const kt = '<section class="card"><div class="card-h"><b>Đọc thử phân hệ Sách HEMIS (tạm)</b></div><div class="card-b setgrp"><p class="muted small" style="margin:0 0 8px">Chỉ đọc. Cần đăng nhập HEMIS trên Chrome.</p><button class="btn" data-sach>' + icon('search') + 'Đọc thử phân hệ Sách</button> <button class="btn" data-ttkhcn>' + icon('search') + 'Đọc thử 1 bằng trên KHCN</button></div></section>';
     $('[data-body]', root).innerHTML = '<div class="setlist">' + dongbo + groups.map(g => '<section class="card"><div class="card-h"><b>' + esc(g) + '</b></div><div class="card-b setgrp">' +
       OPTS.filter(o => o[1] === g).map(([k, , t, h]) => '<label class="setrow"><input type="checkbox" data-cd="' + k + '"' + (setting(k) ? ' checked' : '') + '><span><b>' + esc(t) + '</b><span class="muted small">' + esc(h) + '</span></span></label>').join('') +
-      '</div></section>').join('') + kt + '</div>';
+      '</div></section>').join('') + '</div>';
   }
 };
 export default scr;
-
-/* TAM THOI: tim ten bang sach tren HEMIS (trang nckh/khch-sach-xuat-ban), xem 2 cuon dau va ten cac truong */
-let lastSach = '';
-document.addEventListener('click', e => { if (e.target.closest('[data-sach-copy]')) copy(lastSach, 'Đã sao chép, dán gửi Claude'); });
-async function thuSach(btn) {
-  btn.disabled = true; const old = btn.innerHTML; btn.innerHTML = icon('refresh') + 'Đang đọc…';
-  const out = [];
-  try {
-    for (const ent of ['KHCH_SACH_XUAT_BAN', 'KHCN_SACH_XUAT_BAN', 'KHCN_SACH', 'KHCN_SACH_DA_XUAT_BAN']) {
-      try { const L = await getAll(ent); out.push(ent + ': ĐỌC ĐƯỢC ' + L.length + ' bản ghi'); if (L.length) { out.push('Các trường: ' + Object.keys(L[0]).join(', ')); L.slice(0, 2).forEach((x, i) => out.push('Cuốn ' + (i + 1) + ': ' + JSON.stringify(x))); } break; }
-      catch (x) { out.push(ent + ': ' + x.message); }
-    }
-    lastSach = 'Đọc thử phân hệ Sách HEMIS\n' + out.join('\n');
-    drawer({ title: 'Kết quả đọc thử phân hệ Sách', wide: true, body: '<p>Bấm <b>Sao chép kết quả</b> rồi dán gửi Claude.</p><p><button class="btn pri" data-sach-copy>' + icon('copy') + 'Sao chép kết quả</button></p><pre class="small" style="white-space:pre-wrap;word-break:break-all">' + esc(lastSach) + '</pre>' });
-  } finally { btn.disabled = false; btn.innerHTML = old; }
-}
-
-/* TAM THOI: xem trang danh sach va trang chi tiet that cua mot bang (Hoat dong khac, loai 4) tren KHCN de sua cach doc so bang */
-async function thuBang(btn) {
-  btn.disabled = true; const old = btn.innerHTML; btn.innerHTML = icon('refresh') + 'Đang đọc…';
-  const out = [], clean = el => { const c = el.cloneNode(true); c.querySelectorAll('script,style').forEach(x => x.remove()); return c; };
-  try {
-    for (const lo of [4, 6]) {
-      const doc = await B.khcn('/KhoaHocKhac/ToanBoKhoaHocKhac?page=1&currentFilter=&loai=' + lo + '&from=&target=&iprivate=false&tt=0&chutri=&diachi=null&khoa=&nopoint=null');
-      const trs = [...doc.querySelectorAll('table tr')], head = trs[0], row = trs.find(t => /Show\w*\(\s*'?\d+/.test(t.outerHTML));
-      out.push('=== Loại ' + lo + ': tiêu đề bảng: ' + (head ? [...head.children].map(c => c.textContent.trim()).join(' | ') : '(không có)'));
-      if (!row) { out.push('Không thấy dòng có mã bản ghi. HTML dòng 2: ' + (trs[1] ? trs[1].outerHTML.slice(0, 800) : '')); continue; }
-      out.push('Dòng đầu: ' + [...row.children].map(c => c.textContent.trim().replace(/\s+/g, ' ')).join(' | '));
-      const id = row.outerHTML.match(/Show\w*\(\s*'?(\d+)/)[1];
-      const det = await B.khcn('/KhoaHocKhac/DetailsKhoaHocKhac', { id }), body = clean(det.body || det.documentElement);
-      out.push('Chi tiết (chữ): ' + body.textContent.replace(/\s+/g, ' ').trim().slice(0, 1500));
-      out.push('Chi tiết (HTML): ' + body.innerHTML.replace(/\s+/g, ' ').slice(0, 3000));
-    }
-    lastSach = 'Đọc thử bằng trên KHCN\n' + out.join('\n');
-    drawer({ title: 'Kết quả đọc thử bằng trên KHCN', wide: true, body: '<p>Bấm <b>Sao chép kết quả</b> rồi dán gửi Claude.</p><p><button class="btn pri" data-sach-copy>' + icon('copy') + 'Sao chép kết quả</button></p><pre class="small" style="white-space:pre-wrap;word-break:break-all">' + esc(lastSach) + '</pre>' });
-  } catch (x) { toast(x.message, 'err'); } finally { btn.disabled = false; btn.innerHTML = old; }
-}
 
 async function saveUrl() {
   const u = ($('[data-db-url]', root).value || '').trim();
