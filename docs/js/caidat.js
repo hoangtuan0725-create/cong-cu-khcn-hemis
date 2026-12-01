@@ -4,6 +4,9 @@ import { screenHtml, icon, toast, copy, $ } from './ui.js';
 import { pref, setPref } from './store.js';
 import { emit } from './data.js';
 import { URL_RE, sheetUrl, setSheetUrl, who, setWho, ping } from './dongbo.js';
+import { drawer } from './ui.js';
+import * as B from './bridge.js';
+import { DV } from './core.js';
 
 /* [khoa, nhom, ten, giai thich, mac dinh] */
 const OPTS = [
@@ -28,6 +31,7 @@ const scr = {
       if (e.target.closest('[data-db-copy]')) { try { const t = await (await fetch('Mã gắn vào Google Sheet.txt', { cache: 'no-cache' })).text(); copy(t, 'Đã sao chép mã, dán vào Apps Script'); } catch (x) { toast('Không tải được mã. Thử F5 rồi bấm lại.', 'err'); } return; }
       if (e.target.closest('[data-db-save]')) { await saveUrl(); return; }
       if (e.target.closest('[data-db-off]')) { setSheetUrl(''); setPref('dongbo.sheet', null); scr.render(); }
+      if (e.target.closest('[data-do-ma]')) { doMa(e.target.closest('[data-do-ma]')); return; }
     });
   },
   render() {
@@ -47,12 +51,36 @@ const scr = {
       '<li>Gửi link cho đồng nghiệp qua kênh nội bộ; mỗi máy dán một lần. <b>Không đăng công khai</b>: ai có link là sửa được số liệu.</li></ol></details>' +
       '</div></section>';
     const groups = [...new Set(OPTS.map(o => o[1]))];
+    const kt = '<section class="card"><div class="card-h"><b>Kiểm tra HEMIS (làm một lần)</b></div><div class="card-b setgrp"><p class="muted small" style="margin:0 0 8px">Dò mã các ô trên Bàn làm việc HEMIS để công cụ đặt số đếm của mình cạnh số HEMIS. Chỉ đọc, không ghi gì lên HEMIS. Cần đăng nhập HEMIS trên Chrome.</p><button class="btn" data-do-ma>' + icon('search') + 'Dò mã Bàn làm việc HEMIS</button></div></section>';
     $('[data-body]', root).innerHTML = '<div class="setlist">' + dongbo + groups.map(g => '<section class="card"><div class="card-h"><b>' + esc(g) + '</b></div><div class="card-b setgrp">' +
       OPTS.filter(o => o[1] === g).map(([k, , t, h]) => '<label class="setrow"><input type="checkbox" data-cd="' + k + '"' + (setting(k) ? ' checked' : '') + '><span><b>' + esc(t) + '</b><span class="muted small">' + esc(h) + '</span></span></label>').join('') +
-      '</div></section>').join('') + '</div>';
+      '</div></section>').join('') + kt + '</div>';
   }
 };
 export default scr;
+
+/* Do ma o Ban lam viec HEMIS: getDataDashboard/{ma}/{don vi}/2034/{ngay}. Thu vai dang duong dan, dang ngay voi ma 13 (tai san tri tue, da biet), roi do ma 1-30 */
+let lastDo = '';
+document.addEventListener('click', e => { if (e.target.closest('[data-do-copy]')) copy(lastDo, 'Đã sao chép kết quả, dán gửi Claude'); });
+async function doMa(btn) {
+  btn.disabled = true; const old = btn.innerHTML; const say = t => { btn.innerHTML = icon('refresh') + t; };
+  const d = new Date(), p2 = n => String(n).padStart(2, '0'), iso = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+  const bases = ['/gwdev/nckh/v5/KHCN_DOT_BAO_CAO/getDataDashboard/', '/gwdev/nckh/KHCN_DOT_BAO_CAO/getDataDashboard/'];
+  const days = [iso, p2(d.getDate()) + '-' + p2(d.getMonth() + 1) + '-' + d.getFullYear(), String(d.getTime())];
+  const get = async u => { try { return { ok: true, j: await B.hemis('GET', u) }; } catch (x) { return { ok: false, e: x.message }; } };
+  const tried = [];
+  try {
+    let pick = null;
+    for (const b of bases) { for (const dd of days) { say('Đang thử đường dẫn ' + (tried.length + 1) + '/6…'); const u = b + '13/' + DV + '/2034/' + dd, r = await get(u); tried.push(u.replace(DV, '<đơn vị>') + ' → ' + (r.ok ? 'được' : r.e)); if (r.ok) { pick = [b, dd]; break; } } if (pick) break; }
+    const rows = [];
+    if (pick) for (let c = 1; c <= 30; c++) { say('Đang dò mã ' + c + '/30…'); const r = await get(pick[0] + c + '/' + DV + '/2034/' + pick[1]); rows.push([c, r.ok ? JSON.stringify(r.j).slice(0, 400) : 'lỗi: ' + r.e]); }
+    lastDo = 'Dò mã Bàn làm việc HEMIS ' + iso + '\n' + tried.join('\n') + '\n' + rows.map(r => 'Mã ' + r[0] + ': ' + r[1]).join('\n');
+    drawer({ title: 'Kết quả dò mã Bàn làm việc', wide: true,
+      body: (pick ? '<p>Đã tìm được cách đọc Bàn làm việc. Bấm <b>Sao chép kết quả</b> rồi dán gửi Claude, kèm một ảnh chụp trang Bàn làm việc HEMIS (thấy rõ tên các ô và con số).</p>' : '<p>Chưa đọc được Bàn làm việc bằng các đường dẫn đã thử. Bấm <b>Sao chép kết quả</b> gửi Claude để xem tiếp.</p>') +
+        '<p><button class="btn pri" data-do-copy>' + icon('copy') + 'Sao chép kết quả</button></p>' +
+        '<div class="tw"><table class="tbl"><thead><tr><th>Mã</th><th>HEMIS trả về (rút gọn)</th></tr></thead><tbody>' + (rows.length ? rows : tried.map((t, i) => ['thử ' + (i + 1), t])).map(r => '<tr><td class="nowrap">' + r[0] + '</td><td class="small" style="word-break:break-all">' + esc(r[1]) + '</td></tr>').join('') + '</tbody></table></div>' });
+  } finally { btn.disabled = false; btn.innerHTML = old; }
+}
 
 async function saveUrl() {
   const u = ($('[data-db-url]', root).value || '').trim();
