@@ -240,8 +240,10 @@ const scr = {
     const L = tab === 'all' ? R.rows : R.rows.filter(r => r.g === tab), MAXR = 500;
     const cnt = g => R.rows.filter(r => r.g === g).length;
     sub.textContent = 'Tính từ ' + H.list.length.toLocaleString('vi-VN') + ' bài trên HEMIS (lấy lúc ' + fmtTime(H.at) + ') · năm báo cáo ' + Y + ' (01/01 – 31/12)';
-    const tsrc = R.hasSc ? 'từ HEMIS, phân hệ Tài sản trí tuệ' : 'chưa đọc được phân hệ Tài sản trí tuệ, bấm Lấy lại từ HEMIS';
-    const prow = (name, from, cnt, k, q) => '<tr><td>' + name + '<div class="muted small">' + from + '</div></td><td class="num">' + cnt + '</td><td class="num">' + k + '</td><td class="num" data-v="' + q + '"></td></tr>';
+    /* the nguon canh tung dong: lay tu HEMIS / lay tu Google Sheet / nhap tren may */
+    const tH = pill('info', 'Lấy từ HEMIS', ''), tS = pill('ok', 'Lấy từ Sheet', ''), tM = pill('mut', 'Nhập trên máy', '');
+    const tT = R.hasSc ? tH : '<span title="Bấm Lấy lại từ HEMIS">' + pill('warn', 'Chưa đọc được HEMIS', '') + '</span>';
+    const prow = (name, tag, cnt, k, q) => '<tr><td>' + name + '</td><td>' + tag + '</td><td class="num">' + cnt + '</td><td class="num">' + k + '</td><td class="num" data-v="' + q + '"></td></tr>';
     const tbl = (head, rows) => '<div class="tw"><table class="tbl"><thead><tr>' + head + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
     const ro = x => x === '' || x == null ? '<span class="muted">(trống)</span>' : nf(+x, 2);
     const phongkhac = R.on ? blk('tt83.phongkhac', 'Số liệu xin phòng khác',
@@ -254,13 +256,13 @@ const scr = {
     body.innerHTML = errHtml + syncBar() +
       blk('tt83.kpi', 'Kết quả ước tính', '<div class="stats c3" data-kpis></div>', { pad: true }) +
       '<div class="grid2">' +
-      blk('tt83.sanpham', 'Sản phẩm KHCN năm ' + Y, tbl('<th>Nhóm</th><th class="num">Số lượng</th><th class="num">Hệ số</th><th class="num">Quy đổi</th>',
-        prow('P1 Bài trong nước được công nhận', 'từ HEMIS', '<span data-v="p1"></span>', 1, 'p1q') +
-        prow('P2 Bài WoS/Scopus', 'từ HEMIS', '<span data-v="p2"></span>', 2, 'p2q') +
-        prow('P3 Giải pháp hữu ích', tsrc, '<span data-v="gp"></span>', 3, 'gpq') +
-        prow('P3 Sách chuyên khảo', R.on ? 'nhập tay, dùng chung qua Google Sheet (BANG_6A ô C9)' : 'nhập tay, lưu trên máy này', cin('sach', '', 'Số sách chuyên khảo trong năm'), 3, 'sachq') +
-        prow('P4 Bằng sáng chế', tsrc, '<span data-v="p4"></span>', 5, 'p4q') +
-        '<tr class="tot"><td>Tổng P</td><td></td><td></td><td class="num" data-v="P"></td></tr>') +
+      blk('tt83.sanpham', 'Sản phẩm KHCN năm ' + Y, tbl('<th>Nhóm</th><th>Nguồn</th><th class="num">Số lượng</th><th class="num">Hệ số</th><th class="num">Quy đổi</th>',
+        prow('P1 Bài trong nước được công nhận', tH, '<span data-v="p1"></span>', 1, 'p1q') +
+        prow('P2 Bài WoS/Scopus', tH, '<span data-v="p2"></span>', 2, 'p2q') +
+        prow('P3 Giải pháp hữu ích', tT, '<span data-v="gp"></span>', 3, 'gpq') +
+        prow('P3 Sách chuyên khảo', R.on ? tS : tM, cin('sach', '', 'Số sách chuyên khảo trong năm'), 3, 'sachq') +
+        prow('P4 Bằng sáng chế', tT, '<span data-v="p4"></span>', 5, 'p4q') +
+        '<tr class="tot"><td>Tổng P</td><td></td><td></td><td></td><td class="num" data-v="P"></td></tr>') +
         '<div class="more" data-v="pnote"></div>', R.on ? { tools: '<button class="btn sm" data-p9>' + icon('up') + 'Ghi số P9 lên Sheet</button>' } : {}) +
       (phongkhac || blk('tt83.phongkhac', 'Số liệu xin phòng khác', '<div class="more">Giảng viên quy đổi GQĐ (Phòng Tổ chức cán bộ)</div>' +
         tbl('<th>Trình độ / chức danh</th><th class="num">Hệ số</th><th class="num">Số người</th>',
