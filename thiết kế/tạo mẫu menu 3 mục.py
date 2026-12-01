@@ -32,15 +32,17 @@ def tab(t, on=False, n=''): return f'<button class="tab" aria-selected="{"true" 
 yr = '<label class="sel">Năm báo cáo <select><option>2026</option></select></label>'
 
 # ---------- Mau 18: Quet du lieu (tong quan) ----------
+def tone(p): return 'ok' if p >= 90 else 'pri' if p >= 70 else 'warn'   # tu 90% xanh la, 70-89% xanh duong, duoi 70% cam
 def stat(k, v, h, cls='', p=None, icon_=''):
-    return f'<div class="card stat {cls}"><div class="k">{ic(icon_) if icon_ else ""}{k}</div><div class="v">{v}</div>{meter(p, "ok" if p >= 90 else "") if p is not None else ""}<div class="h">{h}</div></div>'
-stats = '<div class="stats">' + stat('Bài báo đã lên HEMIS', '74%', '412 / 556 bài đã duyệt trên KHCN', 'pri', 74, 'up') + \
+    if p is not None and not cls: cls = tone(p)
+    return f'<div class="card stat c-{cls}"><div class="k">{ic(icon_) if icon_ else ""}{k}</div><div class="v">{v}</div>{meter(p, cls) if p is not None else ""}<div class="h">{h}</div></div>'
+stats = '<div class="stats">' + stat('Bài báo đã lên HEMIS', '74%', '412 / 556 bài đã duyệt trên KHCN', '', 74, 'up') + \
     stat('Đề tài đã lên HEMIS', '88%', '61 / 69 đề tài trong năm', '', 88, 'check') + \
-    stat('Tài sản trí tuệ đã lên HEMIS', '9 / 10', 'bằng cấp năm 2026', '', 90, 'check') + \
+    stat('Tài sản trí tuệ đã lên HEMIS', '90%', '9 / 10 bằng cấp năm 2026', '', 90, 'check') + \
     stat('Thay đổi chờ đẩy', '42', 'bài báo 30 · đề tài 8 · tài sản trí tuệ 4', 'err', None, 'alert') + '</div>'
 def pc(b, a):
     p = round(b / a * 100)
-    return f'<td><div style="display:flex;justify-content:space-between;gap:8px"><span><b>{b}</b> / {a}</span><span class="muted small">{p}%</span></div><div class="meter" style="margin:4px 0 0;height:6px"><span class="{"ok" if p >= 95 else ""}" style="width:{p}%"></span></div></td>'
+    return f'<td><div style="display:flex;justify-content:space-between;gap:8px"><span><b>{b}</b> / {a}</span><span class="small t-{tone(p)}"><b>{p}%</b></span></div><div class="meter" style="margin:4px 0 0;height:6px"><span class="{tone(p)}" style="width:{p}%"></span></div></td>'
 nam = tbl('<th>Năm</th><th>Bài báo trên HEMIS / KHCN</th><th>Đề tài</th><th>Tài sản trí tuệ</th>',
     ''.join(f'<tr><td><b>{y}</b></td>{pc(b, a)}{pc(d, c)}{pc(f, e)}</tr>' for y, a, b, c, d, e, f in [(2026, 556, 412, 69, 61, 10, 9), (2025, 601, 598, 74, 74, 7, 7), (2024, 588, 588, 70, 70, 6, 6)])) + \
     '<div class="more">Bài báo tính bài đã duyệt trên KHCN; đề tài tính đề tài đã phê duyệt dính năm; tài sản trí tuệ tính bằng cấp trong năm.</div>'
@@ -73,8 +75,8 @@ def steps(now):
         k = i + 1; cls = 'done' if k < now else 'now' if k == now else ''
         out += ('<div class="bar"></div>' if i else '') + f'<button class="st {cls}" style="background:none;border:0;cursor:pointer;font:inherit"><i>{ic("check") if k < now else k}</i>{t}</button>'
     return f'<div class="steps">{out}</div>'
-s2 = '<div class="stats">' + stat('Tổng số bài', '556', '01/01/2026 – 31/12/2026') + stat('Đủ thông tin', '521', 'sẵn sàng đẩy', 'ok', None, 'check') + \
-    stat('Thiếu bắt buộc', '12', 'phải sửa trước khi đẩy', 'err', None, 'alert') + stat('Nên bổ sung', '23', 'Q, tập/số, trang, tên tạp chí', '', None, 'info') + '</div>'
+s2 = '<div class="stats">' + stat('Tổng số bài', '556', '01/01/2026 – 31/12/2026', 'pri', None, 'list') + stat('Đủ thông tin', '521', 'sẵn sàng đẩy', 'ok', None, 'check') + \
+    stat('Thiếu bắt buộc', '12', 'phải sửa trước khi đẩy', 'err', None, 'alert') + stat('Nên bổ sung', '23', 'Q, tập/số, trang, tên tạp chí', 'warn', None, 'info') + '</div>'
 miss = [('Bài báo số 37 về bê tông', 'Kỷ yếu', '09/11/2026', ['err:Thiếu tên tạp chí']), ('Bài báo số 53 về dòng chảy', 'Ocean Engineering', '—', ['err:Thiếu ngày công bố']),
         ('Bài báo số 74 về đê biển', '(chưa có tên tạp chí)', '11/10/2026', ['err:Thiếu tên tạp chí', 'warn:Thiếu xếp hạng Q']), ('Bài báo số 106 về thủy văn', 'Tạp chí KH Kỹ thuật Thủy lợi và Môi trường', '—', ['err:Thiếu ngày công bố'])]
 mrows = ''.join(f'<tr><td class="t"><b>{t}</b><div class="muted">{j}</div></td><td>{d}</td><td>{"".join(pill(p.split(":")[0], p.split(":")[1], "alert" if p.startswith("err") else "info") for p in ps)}</td><td><button class="lnk">Sửa trên KHCN{ic("ext")}</button></td></tr>' for t, j, d, ps in miss)
@@ -90,7 +92,7 @@ f20 = screen('m20', 'day', 'Đẩy HEMIS', 'Bài báo năm 2026 · so với HEMI
              foot=f'<span><b>30 thay đổi</b> đã chọn <span class="muted">· thêm 28 · sửa 2</span></span><div class="sp"></div><button class="btn pri">{ic("up")}Chạy 30 thay đổi trên HEMIS</button>', tabs=dtabs)
 
 # ---------- Mau 21: Day HEMIS, tab Chi so TT 83 ----------
-def kpi(t, v, note, p, ok=True): return f'<div class="card kpi"><div class="kh"><h3>{t}</h3>{pill("ok", "Đạt") if ok else pill("err", "Chưa đạt")}</div><div class="big">{v}</div><div class="meter"><span class="ok" style="width:{p}%"></span><i class="thr" style="left:60%"></i></div><div class="muted small">{note}</div></div>'
+def kpi(t, v, note, p, ok=True): return f'<div class="card kpi c-{"ok" if ok else "err"}"><div class="kh"><h3>{t}</h3>{pill("ok", "Đạt") if ok else pill("err", "Chưa đạt")}</div><div class="big">{v}</div><div class="meter"><span class="ok" style="width:{p}%"></span><i class="thr" style="left:60%"></i></div><div class="muted small">{note}</div></div>'
 kp = '<div class="stats c3">' + kpi('6.2.1 Sản phẩm KHCN / GV quy đổi', '1,050', 'Yêu cầu ≥ 0,6 (có đào tạo tiến sĩ)', 100) + kpi('6.2.2 WoS/Scopus × KLV / GV quy đổi', '0,380', 'Yêu cầu ≥ 0,3', 76) + kpi('6.1 Tỷ trọng thu KHCN &amp; ĐMST', '12,40%', 'Yêu cầu ≥ 5% · Tạm tính trung bình 2 năm 2024, 2025', 100) + '</div>'
 tH, tS = pill('info', 'Lấy từ HEMIS'), pill('ok', 'Lấy từ Sheet')
 sp = tbl('<th>Nhóm</th><th>Nguồn</th><th class="num">Số lượng</th><th class="num">Hệ số</th><th class="num">Quy đổi</th>',
@@ -116,6 +118,15 @@ f22 = screen('m22', 'thongke', 'Thống kê KHCN', 'Dữ liệu KHCN 2024 – 20
              tabs=tab('Thống kê số lượng', True) + tab('Danh sách bài'))
 
 extra = '''.frame{display:none}.frame:target{display:block}.frame .app{position:fixed}
+/* mau mau theo y nghia: so, thanh va vien o cung mot mau */
+.stat .h{margin-top:10px}
+.stat.c-ok{border-color:var(--ok-line)} .c-ok .v,.c-ok .k .ic,.t-ok{color:var(--ok)}
+.stat.c-pri{border-color:#93B4FD} .c-pri .v,.c-pri .k .ic,.t-pri{color:var(--pri)}
+.stat.c-warn{border-color:var(--warn-line)} .c-warn .v,.c-warn .k .ic,.t-warn{color:var(--warn)}
+.stat.c-err{border-color:var(--err-line)} .c-err .v,.c-err .k .ic{color:var(--err)}
+.meter span.pri{background:var(--pri)} .meter span.warn{background:#D97706}
+.kpi.c-ok{border-color:var(--ok-line)} .kpi.c-ok .big{color:var(--ok)} .kpi.c-err{border-color:var(--err-line)} .kpi.c-err .big{color:var(--err)}
+.kpi h3{color:var(--pri-text)}
 .top + .kinds .tab{min-height:44px}'''
 html = f'''<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Mẫu menu 3 mục</title>
 <style>{css}
