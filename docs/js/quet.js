@@ -1,9 +1,11 @@
-// Màn "Quét & kiểm tra": quét năm báo cáo trên KHCN, báo bài thiếu trường, so tên tạp chí với danh mục Bộ KH&CN.
+// Bước ② "Sửa bài thiếu" của Bài báo trong mục Đẩy HEMIS (Mẫu 19): báo bài thiếu trường, so tên tạp chí với danh mục Bộ KH&CN; quét lại năm báo cáo trên KHCN.
 import { esc, norm, MAP, QM, matchDM, shortType, vnDate, fmtTime, toISO } from './core.js';
 import { downloadXlsx } from './xlsx.js';
 import { icon, pill, screenHtml, blk, tabsHtml, steps, empty, ask, toast, regBlk, createBtn, $ } from './ui.js';
 import * as B from './bridge.js';
 import { D, scan } from './data.js';
+import { setPref } from './store.js';
+import { kindSeg } from './day.js';
 import { guide } from './huongdan.js';
 
 let root, tab = 'must', err = '';
@@ -36,11 +38,10 @@ const html = () => screenHtml({
 });
 
 const scr = {
-  id: 'quet', title: 'Quét & kiểm tra', icon: 'scan', group: 1, busy: ['scan'], on: ['scan'],
+  id: 'quet', title: 'Đẩy HEMIS', icon: 'scan', busy: ['scan'], on: ['scan', 'hemis', 'detai', 'tstt', 'settings'],
   badge: () => { if (!D.scan) return null; const n = check(D.scan.recs).filter(x => x.miss.length).length; return n ? { n, label: n + ' bài thiếu bắt buộc' } : null; },
   init(el) {
     root = el; el.innerHTML = html();
-    regBlk('quet.tongquan', { scr: 'quet', kind: 'info', title: 'Tổng quan', render: () => scr.render(), xlsx: xTong });
     regBlk('quet.bang', { scr: 'quet', title: 'Danh sách bài cần kiểm tra', render: () => scr.render(), xlsx: () => xBang(tab), close: () => { tab = 'must'; } });
     if (D.scan) { f = vnDate(D.scan.f); t = vnDate(D.scan.t); yr = D.scan.f.slice(5) === '01-01' && D.scan.t.slice(5) === '12-31' && D.scan.f.slice(0, 4) === D.scan.t.slice(0, 4) ? D.scan.f.slice(0, 4) : ''; }
     const ys = $('[data-yr]', el), fi = $('[data-f]', el), ti = $('[data-t]', el);
@@ -55,6 +56,7 @@ const scr = {
       if (e.target.closest('[data-csv]')) csv();
       if (e.target.closest('[data-next]')) next();
       if (e.target.closest('[data-run]')) run();
+      const gk = e.target.closest('[data-gokind]'); if (gk && gk.dataset.gokind !== 'baibao') { setPref('day.kind', gk.dataset.gokind); location.hash = '#day'; }
     });
   },
   render() {
@@ -65,7 +67,7 @@ const scr = {
     const errHtml = err ? '<div class="note err" role="alert">' + icon('alert') + '<div>' + esc(err) + '</div></div>' : '';
     if (!S) {
       sub.textContent = 'Tìm bài thiếu thông tin trước khi đẩy lên HEMIS';
-      body.innerHTML = errHtml + steps(1) + '<div class="card">' + empty('scan', 'Chưa quét dữ liệu', 'Chọn năm báo cáo (Thông tư 83 tính theo năm 01/01 – 31/12, chốt ngày 31/12) rồi bấm Quét. Công cụ đọc dữ liệu trên KHCN bằng phiên đăng nhập của anh/chị.', '<button class="btn pri" data-run>' + icon('scan') + 'Quét ngay</button>') + '</div>';
+      body.innerHTML = errHtml + kindSeg('baibao', 'data-gokind') + steps(1, { go: [null, null, '#day'] }) + '<div class="card">' + empty('scan', 'Chưa quét dữ liệu', 'Chọn năm báo cáo (Thông tư 83 tính theo năm 01/01 – 31/12, chốt ngày 31/12) rồi bấm Quét, hoặc quét ở mục Quét dữ liệu. Công cụ đọc dữ liệu trên KHCN bằng phiên đăng nhập của anh/chị.', '<button class="btn pri" data-run>' + icon('scan') + 'Quét ngay</button>') + '</div>';
       foot.innerHTML = '<span class="muted">Chưa có dữ liệu quét.</span>'; return;
     }
     const all = check(S.recs), must = all.filter(x => x.miss.length), near = all.filter(x => x.dmName), soft = all.filter(x => !x.miss.length && x.soft.length && !x.dmName), softAll = all.filter(x => !x.miss.length && x.soft.length);
@@ -79,21 +81,21 @@ const scr = {
       return '<tr><td class="t"><b>' + esc(r.t) + '</b><div class="muted">' + esc(r.j || '(chưa có tên tạp chí)') + '</div></td><td title="' + esc(r.l) + '">' + esc(shortType(r.l)) + '</td><td class="nowrap">' + esc(r.d ? vnDate(r.d) : '—') + '</td><td>' + iss + (x.dmName ? '<div class="muted small" style="margin-top:4px">' + icon('right') + ' ' + esc(x.dmName) + '</div>' : '') + '</td><td class="num nowrap">' + act + '</td></tr>';
     };
     const MAXR = 500;
-    body.innerHTML = errHtml + steps(must.length ? 2 : 3) +
-      blk('quet.tongquan', 'Tổng quan', '<div class="stats">' +
-        '<div class="card stat"><div class="k">Tổng số bài</div><div class="v">' + all.length.toLocaleString('vi-VN') + '</div><div class="h">' + vnDate(S.f) + ' – ' + vnDate(S.t) + '</div></div>' +
-        '<div class="card stat ok"><div class="k">' + icon('check') + 'Đủ thông tin</div><div class="v">' + okN.toLocaleString('vi-VN') + '</div><div class="h">Sẵn sàng đẩy</div></div>' +
-        '<div class="card stat' + (must.length ? ' err' : '') + '"><div class="k">' + icon('alert') + 'Thiếu bắt buộc</div><div class="v">' + must.length + '</div><div class="h">Phải sửa trước khi đẩy</div></div>' +
-        '<div class="card stat warn"><div class="k">' + icon('info') + 'Nên bổ sung</div><div class="v">' + softAll.length + '</div><div class="h">Q, tập/số, trang, tên tạp chí</div></div></div>' +
-        '<div class="note" style="margin:12px 0 0">' + icon('info') + '<div>Tạp chí trong nước so với Danh mục tạp chí đạt tiêu chuẩn của Bộ KH&amp;CN (QĐ 2244/QĐ-BKHCN): <b>' + dmC.ok + '</b> bài đúng tên · <b>' + dmC.near + '</b> bài tên gần đúng (nên sửa tên trên KHCN) · <b>' + dmC.no + '</b> bài không tìm thấy trong danh mục.</div></div>', { pad: true }) +
+    body.innerHTML = errHtml + kindSeg('baibao', 'data-gokind') + steps(2, { go: ['#tongquan', null, '#day'] }) +
+      '<div class="stats">' +
+        '<div class="card stat c-pri"><div class="k">' + icon('list') + 'Tổng số bài</div><div class="v">' + all.length.toLocaleString('vi-VN') + '</div><div class="h">' + vnDate(S.f) + ' – ' + vnDate(S.t) + '</div></div>' +
+        '<div class="card stat c-ok"><div class="k">' + icon('check') + 'Đủ thông tin</div><div class="v">' + okN.toLocaleString('vi-VN') + '</div><div class="h">Sẵn sàng đẩy</div></div>' +
+        '<div class="card stat ' + (must.length ? 'c-err' : 'c-ok') + '"><div class="k">' + icon('alert') + 'Thiếu bắt buộc</div><div class="v">' + must.length + '</div><div class="h">Phải sửa trước khi đẩy</div></div>' +
+        '<div class="card stat c-warn"><div class="k">' + icon('info') + 'Nên bổ sung</div><div class="v">' + softAll.length + '</div><div class="h">Q, tập/số, trang, tên tạp chí</div></div></div>' +
+      '<div class="note" style="margin:12px 0 16px">' + icon('info') + '<div>Tạp chí trong nước so với Danh mục tạp chí đạt tiêu chuẩn của Bộ KH&amp;CN (QĐ 2244/QĐ-BKHCN): <b>' + dmC.ok + '</b> bài đúng tên · <b>' + dmC.near + '</b> bài tên gần đúng (nên sửa tên trên KHCN) · <b>' + dmC.no + '</b> bài không tìm thấy trong danh mục.</div></div>' +
       blk('quet.bang', 'Danh sách bài', '<div class="tw"><table class="tbl"><thead><tr><th style="width:40%">Bài báo</th><th>Loại</th><th>Ngày</th><th>Vấn đề</th><th class="num"><span class="sr">Thao tác</span></th></tr></thead><tbody>' +
         (L.length ? L.slice(0, MAXR).map(row).join('') : '<tr><td colspan="5">' + empty('check', 'Không có bài nào trong mục này', '') + '</td></tr>') + '</tbody></table></div>' +
         (L.length > MAXR ? '<div class="more">Đang hiện ' + MAXR + '/' + L.length + ' bài. Bấm Excel ở góc bảng để lấy đủ.</div>' : ''),
         { headHtml: tabsHtml([['must', 'Thiếu bắt buộc (' + must.length + ')'], ['near', 'Tên tạp chí gần đúng (' + near.length + ')'], ['soft', 'Nên bổ sung (' + soft.length + ')'], ['all', 'Tất cả (' + all.length + ')']], tab) });
-    if (!body.querySelector('[data-blk]')) body.insertAdjacentHTML('beforeend', '<div class="card">' + empty('table', 'Các khối đang đóng', 'Bấm “Tạo bảng” ở trên để tạo lại danh sách bài, hoặc Quét lại để hiện lại phần Tổng quan.', '') + '</div>');
-    foot.innerHTML = (must.length ? '<span><b style="color:var(--err)">Còn ' + must.length + ' bài thiếu bắt buộc.</b> <span class="muted">Sửa trên KHCN xong bấm Quét lại.</span></span>' : '<span><b style="color:var(--ok)">' + icon('check') + ' Không còn bài thiếu bắt buộc.</b> <span class="muted">Sang HEMIS để đẩy một lần.</span></span>') +
+    if (!body.querySelector('[data-blk]')) body.insertAdjacentHTML('beforeend', '<div class="card">' + empty('table', 'Các khối đang đóng', 'Bấm “Tạo bảng” ở trên để tạo lại danh sách bài.', '') + '</div>');
+    foot.innerHTML = (must.length ? '<span><b style="color:var(--err)">Còn ' + must.length + ' bài thiếu bắt buộc.</b> <span class="muted">Sửa trên KHCN xong bấm Quét lại.</span></span>' : '<span><b style="color:var(--ok)">' + icon('check') + ' Không còn bài thiếu bắt buộc.</b> <span class="muted">Sang bước 3 để đẩy một lần.</span></span>') +
       '<div class="sp"></div><button class="btn" data-csv' + (must.length + softAll.length ? '' : ' disabled') + '>' + icon('dl') + 'Tải danh sách cần sửa</button>' +
-      '<button class="btn pri" data-next' + (must.length ? ' aria-disabled="true"' : '') + '>Sang HEMIS' + icon('right') + '</button>';
+      '<button class="btn pri" data-next' + (must.length ? ' aria-disabled="true"' : '') + '>Sang bước 3: Đẩy lên HEMIS' + icon('right') + '</button>';
   }
 };
 export default scr;
@@ -120,6 +122,6 @@ function xTong() {
 function csv() { if (D.scan) downloadXlsx('Bài báo cần bổ sung', { name: 'Cần bổ sung', rows: xRows(pick(check(D.scan.recs), 'need')) }); }
 async function next() {
   const n = check(D.scan.recs).filter(x => x.miss.length).length;
-  if (n && !await ask({ title: 'Vẫn sang HEMIS?', text: 'Còn ' + n + ' bài thiếu trường bắt buộc. Những bài này sẽ không đẩy được hoặc bị ghi sai trên HEMIS.\nNên sửa trên KHCN rồi bấm Quét lại.', ok: 'Vẫn sang HEMIS', cancel: 'Ở lại sửa' })) return;
-  location.hash = '#day';
+  if (n && !await ask({ title: 'Vẫn sang bước đẩy lên HEMIS?', text: 'Còn ' + n + ' bài thiếu trường bắt buộc. Những bài này sẽ không đẩy được hoặc bị ghi sai trên HEMIS.\nNên sửa trên KHCN rồi bấm Quét lại.', ok: 'Vẫn sang HEMIS', cancel: 'Ở lại sửa' })) return;
+  setPref('day.kind', 'baibao'); location.hash = '#day';
 }

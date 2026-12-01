@@ -146,7 +146,7 @@ async function quet() {
       busyT('Đang đọc chi tiết tài sản trí tuệ: ' + (++k) + '/' + ids.length + '…');
     });
     D.tstt = { at: Date.now(), rows: rows.sort((a, b) => a.id - b.id), n: { l4: sets[4].size, l6: sets[6].size, all: sets[0].size, bo } };
-    await S.set('data.tstt', D.tstt); inval(); done.clear();
+    await S.set('data.tstt', D.tstt); inval(); done.clear(); emit('tstt');
     toast('Quét xong: ' + rows.length + ' bản ghi tài sản trí tuệ' + (bad ? ', ' + bad + ' bản ghi không đọc được' : '') + '.', bad ? 'err' : undefined);
     missing().forEach(m => toast(m, 'err'));
     if (fresh) toast('Lượt quét cuối vẫn còn bản ghi mới, có thể còn sót. Nên bấm Quét lại.', 'err');
@@ -304,6 +304,18 @@ const nPend = C => C ? C.rows.filter(canTick).length : 0;
 export default {
   id: 'tstt', title: 'Tài sản trí tuệ', on: ['hemis', 'settings'], busy: ['hemis', 'tstt'],
   badge: () => nPend(compute()),
+  setYear(y) { yr = String(y); setPref('tt.year', +yr); sel.clear(); inval(); },
+  scan: () => quet(),
+  get year() { return +yr; },
+  stat() { const C = compute(); if (!C) return null; const n = a => C.rows.filter(r => r.act === a).length; return { on: n('sua') + n('khop'), total: n('them') + n('sua') + n('khop'), y: +yr }; },
+  /* buoc 2 Kiem tra: bang can xem lai truoc khi day */
+  checks() {
+    const C = compute(); if (!C) return null;
+    return C.rows.filter(r => (r.act === 'them' || r.act === 'sua') && !(done.get(r.k) && done.get(r.k).ok)).map(r => {
+      const it = r.it, is = (it.warn || []).map(w => [/^Thiếu tên$/.test(w) ? 'err' : 'warn', w]);
+      return { t: it.ten || '(chưa có tên)', sub: [it.so, it.loai === '01' ? 'Sáng chế' : it.loai === '02' ? 'Giải pháp hữu ích' : ''].filter(Boolean).join(' · '), is };
+    }).filter(x => x.is.length);
+  },
   acts: () => '<label class="sel">Năm cấp bằng <select data-tt-yr aria-label="Năm cấp bằng">' + [CY + 1, CY, CY - 1, CY - 2].map(y => '<option' + (String(y) === yr ? ' selected' : '') + '>' + y + '</option>').join('') + '</select></label><button class="btn" data-tt-scan>' + icon('refresh') + 'Quét lại</button>',
   sub() {
     const C = compute(); if (!C) return 'Tài sản trí tuệ · đang so với HEMIS';

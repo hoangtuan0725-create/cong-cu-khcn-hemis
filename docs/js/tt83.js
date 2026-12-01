@@ -3,7 +3,7 @@ import { esc, norm, num, nf, n2, fmtTime, matchDM, LV } from './core.js';
 import { downloadXlsx } from './xlsx.js';
 import { icon, pill, screenHtml, blk, tabsHtml, empty, toast, regBlk, createBtn, ask, drawer, $ } from './ui.js';
 import * as S from './store.js';
-import { D, loadHemis, on } from './data.js';
+import { D, loadHemis, on, emit } from './data.js';
 import { guide } from './huongdan.js';
 import { setting } from './caidat.js';
 import * as DB from './dongbo.js';
@@ -52,8 +52,22 @@ const loadSheet = async quiet => {
   try { const j = await DB.read(Object.values(RG)); sh = parseSheet(j); shErr = ''; S.set('sheet.tt83', sh); if (sh.year === +yr && !wq.size) fromSheet(); }
   catch (x) { shErr = x.message; if (!quiet) toast(x.message, 'err'); if (!sh) sh = (await S.get('sheet.tt83')) || null; }
   finally { shBusy = false; }
-  if (root) scr.render();
+  redraw();
 };
+const redraw = () => { if (root) scr.render(); emit('tt83'); };
+/* Nap so lieu nhap tay va Google Sheet mot lan (man Quet du lieu goi truoc khi man nay mo) */
+let booted = null;
+export const boot = () => booted || (booted = (async () => {
+  await loadInp(); redraw();
+  S.get('sheet.tt83').then(c => { if (!sh && c && DB.connected()) { sh = c; if (sh.year === +yr) fromSheet(); redraw(); } loadSheet(true); });
+  on('dongbo', () => { if (!DB.connected()) { sh = null; redraw(); } else if (Date.now() - shT > 3000) loadSheet(true); });
+  /* mo lai tab sau mot luc thi lay so moi nhat (may khac co the vua sua) */
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && DB.connected() && Date.now() - shT > 60000 && !wq.size) loadSheet(true); });
+})());
+/* Cho man Quet du lieu: ket qua uoc tinh nam dang chon cua man nay */
+export const summary = () => D.hemis && ready ? compute() : null;
+export const ttYear = () => +yr;
+export const setYear = async y => { if (String(y) === yr) return; await flush(); yr = String(y); S.setPref('tt83.year', +yr); tab = 'all'; await loadInp(); if (root) { $('[data-yr]', root).value = yr; } redraw(); };
 const queueWrite = (id, val) => {
   const r = cellOf(id); if (!r) return;
   const old = wq.has(r) ? wq.get(r).old : sh.vals[r];
@@ -157,7 +171,7 @@ const meter = (val, thr, applies) => {
   return '<div class="meter" aria-hidden="true"><span class="' + (!applies ? '' : val >= thr ? 'ok' : 'err') + '" style="width:' + w.toFixed(1) + '%"></span>' + (applies ? '<i class="thr"></i>' : '') + '</div>';
 };
 const status = (val, thr, applies) => val == null ? pill('mut', 'Thiếu số liệu', 'info') : !applies ? pill('mut', 'Không áp dụng', 'info') : val >= thr ? pill('ok', 'Đạt') : pill('err', 'Chưa đạt');
-const kpi = (title, val, txt, thr, applies, note) => '<div class="card kpi"><div class="kh"><h3>' + title + '</h3>' + status(val, thr, applies) + '</div>' +
+const kpi = (title, val, txt, thr, applies, note) => '<div class="card kpi' + (val != null && applies ? (val >= thr ? ' c-ok' : ' c-err') : '') + '"><div class="kh"><h3>' + title + '</h3>' + status(val, thr, applies) + '</div>' +
   '<div class="big' + (val == null ? ' muted' : '') + '">' + (val == null ? '—' : txt) + '</div>' + meter(val, thr, applies) + '<div class="muted small">' + esc(note) + '</div></div>';
 
 const kpisHtml = R => {
@@ -207,7 +221,7 @@ const scr = {
     regBlk('tt83.sanpham', { scr: 'tt83', title: 'Sản phẩm KHCN trong năm', render: () => scr.render(), xlsx: xSp });
     regBlk('tt83.ds', { scr: 'tt83', title: 'Danh sách bài được tính', render: () => scr.render(), xlsx: () => xDs(tab), close: () => { tab = 'all'; } });
     const ys = $('[data-yr]', el); ys.value = yr;
-    ys.onchange = async () => { await flush(); yr = ys.value; S.setPref('tt83.year', +yr); tab = 'all'; await loadInp(); scr.render(); };
+    ys.onchange = async () => { await flush(); yr = ys.value; S.setPref('tt83.year', +yr); tab = 'all'; await loadInp(); redraw(); };
     el.addEventListener('input', e => {
       const t = e.target.closest('[data-in]'); if (!t || !D.hemis) return;
       inp[t.dataset.in] = t.value; if (shOn()) queueWrite(t.dataset.in, t.value); else saveSoon(); paint(compute());
@@ -220,11 +234,7 @@ const scr = {
       if (e.target.closest('[data-shreload]')) { await loadSheet(); toast('Đã lấy lại số liệu từ Google Sheet'); }
       if (e.target.closest('[data-p9]')) writeP9();
     });
-    loadInp().then(() => scr.render());
-    S.get('sheet.tt83').then(c => { if (!sh && c && DB.connected()) { sh = c; if (sh.year === +yr) fromSheet(); scr.render(); } loadSheet(true); });
-    on('dongbo', () => { if (!DB.connected()) { sh = null; scr.render(); } else if (Date.now() - shT > 3000) loadSheet(true); });
-    /* mo lai tab sau mot luc thi lay so moi nhat (may khac co the vua sua) */
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && DB.connected() && Date.now() - shT > 60000 && !wq.size) loadSheet(true); });
+    boot().then(() => scr.render());
   },
   render() {
     if (!D.hemis && !tried && !D.busy.hemis) { tried = true; loadHemis().catch(x => fail(x, true)); }
@@ -232,14 +242,14 @@ const scr = {
     $('[data-yr]', root).value = yr;
     const errHtml = err ? '<div class="note err" role="alert">' + icon('alert') + '<div>' + esc(err) + '</div></div>' : '';
     if (!H) {
-      sub.textContent = 'Tính từ bài báo của Trường trên HEMIS · năm báo cáo ' + yr;
+      sub.textContent = 'Chỉ số TT 83 – Tiêu chuẩn 6 · tính từ bài báo của Trường trên HEMIS · năm báo cáo ' + yr;
       body.innerHTML = errHtml + '<div class="card">' + empty('gauge', D.busy.hemis ? 'Đang lấy danh sách bài trên HEMIS…' : 'Chưa có dữ liệu HEMIS', 'Chỉ số được tính từ bài báo của Trường đang có trên HEMIS. Anh/chị cần đăng nhập HEMIS trên Chrome.', D.busy.hemis ? '' : '<button class="btn pri" data-reload>' + icon('refresh') + 'Lấy từ HEMIS</button>') + '</div>';
       foot.innerHTML = '<span class="muted">Chưa có dữ liệu HEMIS.</span>'; return;
     }
     const R = compute(), Y = R.Y;
     const L = tab === 'all' ? R.rows : R.rows.filter(r => r.g === tab), MAXR = 500;
     const cnt = g => R.rows.filter(r => r.g === g).length;
-    sub.textContent = 'Tính từ ' + H.list.length.toLocaleString('vi-VN') + ' bài trên HEMIS (lấy lúc ' + fmtTime(H.at) + ') · năm báo cáo ' + Y + ' (01/01 – 31/12)';
+    sub.textContent = 'Chỉ số TT 83 – Tiêu chuẩn 6 · tính từ ' + H.list.length.toLocaleString('vi-VN') + ' bài trên HEMIS (lấy lúc ' + fmtTime(H.at) + ') · năm báo cáo ' + Y + ' (01/01 – 31/12)';
     /* the nguon canh tung dong: lay tu HEMIS / lay tu Google Sheet / nhap tren may */
     const tH = pill('info', 'Lấy từ HEMIS', ''), tS = pill('ok', 'Lấy từ Sheet', ''), tM = pill('mut', 'Nhập trên máy', '');
     const tT = R.hasSc ? tH : '<span title="Bấm Lấy lại từ HEMIS">' + pill('warn', 'Chưa đọc được HEMIS', '') + '</span>';

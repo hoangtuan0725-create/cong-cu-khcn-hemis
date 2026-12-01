@@ -313,6 +313,26 @@ textarea.inp { padding: 8px 10px; min-height: 80px; resize: vertical }
 .ro { font-variant-numeric: tabular-nums }
 .logl { list-style: none; padding: 0; margin: 0 } .logl li { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px } .logl b { color: var(--text) }
 
+/* ---------- Menu 3 mục (Mẫu 18–22, duyệt 01/12/2026) ---------- */
+a.st, button.st { background: none; border: 0; padding: 4px 2px; font: inherit; cursor: pointer; text-decoration: none; border-radius: var(--r-sm) }
+a.st:hover, button.st:hover { color: var(--pri) }
+.subtabs .tab { text-decoration: none; display: inline-flex; align-items: center }
+.kindseg { display: inline-flex; margin-bottom: 16px; flex-wrap: wrap }
+.kindseg button { flex: none; white-space: nowrap; padding: 0 16px; font-size: 13px; min-height: 34px }
+/* màu theo ý nghĩa: số, thanh và viền ô cùng một màu */
+.stat .h { margin-top: 10px }
+.stat.c-ok { border-color: var(--ok-line) } .c-ok .v, .c-ok .k .ic, .t-ok { color: var(--ok) }
+.stat.c-pri { border-color: #93B4FD } .c-pri .v, .c-pri .k .ic, .t-pri { color: var(--pri) }
+.stat.c-warn { border-color: var(--warn-line) } .c-warn .v, .c-warn .k .ic, .t-warn { color: var(--warn) }
+.stat.c-err { border-color: var(--err-line) } .c-err .v, .c-err .k .ic, .t-err { color: var(--err) }
+.meter span.pri { background: var(--pri) } .meter span.warn { background: #D97706 }
+.kpi.c-ok { border-color: var(--ok-line) } .kpi.c-ok .big { color: var(--ok) }
+.kpi.c-err { border-color: var(--err-line) } .kpi.c-err .big { color: var(--err) }
+.kpi h3 { color: var(--pri-text) }
+/* khung kết quả viền xanh dương nhạt */
+.card.blk { border-color: var(--pri-100) }
+.todo { list-style: none; margin: 0; padding: 0 } .todo li { display: flex; gap: 10px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line) } .todo li:last-child { border-bottom: 0 } .todo li > span:nth-child(2) { flex: 1 }
+
 .frame{display:none}.frame:target{display:block}.frame .app{position:fixed}
 /* mau mau theo y nghia: so, thanh va vien o cung mot mau */
 .stat .h{margin-top:10px}
@@ -356,7 +376,7 @@ textarea.inp { padding: 8px 10px; min-height: 80px; resize: vertical }
 <symbol id="i-square" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></symbol>
 <symbol id="i-sheet" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M8 13h2M14 13h2M8 17h2M14 17h2"/></symbol>
 </defs></svg>
-<!-- Mẫu menu 3 mục (02/12/2026): 18 Quét dữ liệu (tổng quan), 19 Đẩy HEMIS bước 2, 20 Đẩy HEMIS bước 3, 21 Đẩy HEMIS tab Chỉ số TT 83, 22 Thống kê KHCN. Số liệu bịa. Mở với #m18 … #m22. -->
+<!-- Mẫu menu 3 mục (01/12/2026): 18 Quét dữ liệu (tổng quan), 19 Đẩy HEMIS bước 2, 20 Đẩy HEMIS bước 3, 21 Đẩy HEMIS tab Chỉ số TT 83, 22 Thống kê KHCN. Số liệu bịa. Mở với #m18 … #m22. -->
 <div class="frame" id="m18"><div class="app"><aside class="side"><div class="brand"><div class="logo">K</div><div><b>KHCN → HEMIS</b><small>Phòng KHCN&amp;HTQT</small></div></div>
 <nav class="nav" style="margin-top:8px"><a aria-current=page><svg class="ic" aria-hidden="true"><use href="#i-scan"/></svg><span>Quét dữ liệu</span></a><a><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg><span>Đẩy HEMIS</span><span class="cnt info">42</span></a><a><svg class="ic" aria-hidden="true"><use href="#i-table"/></svg><span>Thống kê KHCN</span></a></nav><nav class="nav bottom"><a><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span>Cài đặt</span></a></nav>
 <div class="sfoot"><div class="row"><span class="dot ok"></span>Tiện ích: <b>bản 2.1.0</b></div><div class="row"><span class="dot ok"></span>Tab KHCN: đang mở</div><div class="row"><span class="dot ok"></span>Tab HEMIS: đang mở</div><div class="row"><span class="dot ok"></span>Google Sheet: đã nối</div>Phiên bản 2026.12.02</div></aside><main class="main"><div class="scr">

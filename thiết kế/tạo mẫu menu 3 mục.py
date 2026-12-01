@@ -131,7 +131,7 @@ extra = '''.frame{display:none}.frame:target{display:block}.frame .app{position:
 html = f'''<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Mẫu menu 3 mục</title>
 <style>{css}
 {extra}</style></head><body>{sprite}
-<!-- Mẫu menu 3 mục (02/12/2026): 18 Quét dữ liệu (tổng quan), 19 Đẩy HEMIS bước 2, 20 Đẩy HEMIS bước 3, 21 Đẩy HEMIS tab Chỉ số TT 83, 22 Thống kê KHCN. Số liệu bịa. Mở với #m18 … #m22. -->
+<!-- Mẫu menu 3 mục (01/12/2026): 18 Quét dữ liệu (tổng quan), 19 Đẩy HEMIS bước 2, 20 Đẩy HEMIS bước 3, 21 Đẩy HEMIS tab Chỉ số TT 83, 22 Thống kê KHCN. Số liệu bịa. Mở với #m18 … #m22. -->
 {f18}{f19}{f20}{f21}{f22}
 <script>if(!location.hash)location.hash='#m18'</script></body></html>'''
 out = R / 'thiết kế' / 'Mẫu menu 3 mục.html'

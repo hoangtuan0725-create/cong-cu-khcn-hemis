@@ -82,11 +82,12 @@ const createMenu = btn => {
 export const tabsHtml = (list, cur) => '<div class="tabs" role="tablist">' + list.map(([k, t]) => '<button class="tab" role="tab" data-tab="' + k + '" aria-selected="' + (k === cur) + '">' + esc(t) + '</button>').join('') + '</div>';
 
 /* Cac buoc Quet KHCN -> Sua bai thieu -> Day HEMIS; now = buoc dang lam (1..3) */
-export const steps = now => '<div class="steps" aria-label="Các bước">' + ['Quét KHCN', 'Sửa bài thiếu', 'Đẩy lên HEMIS'].map((t, i) => {
-  const k = i + 1, cls = k < now ? 'done' : k === now ? 'now' : '';
-  return (i ? '<div class="bar"></div>' : '') + '<div class="st ' + cls + '"' + (k === now ? ' aria-current="step"' : '') + '><i>' + (k < now ? icon('check') : k) + '</i>' + t + '</div>';
+/* Thanh buoc. o.names: ten 3 buoc; o.go: [hash|'step:N'|null] cho tung buoc (bam de chuyen) */
+export const steps = (now, o = {}) => '<div class="steps" aria-label="Các bước">' + (o.names || ['Quét dữ liệu', 'Sửa bài thiếu', 'Đẩy lên HEMIS']).map((t, i) => {
+  const k = i + 1, cls = k < now ? 'done' : k === now ? 'now' : '', g = (o.go || [])[i], inner = '<i>' + (k < now ? icon('check') : k) + '</i>' + esc(t), cur = k === now ? ' aria-current="step"' : '';
+  const node = !g || k === now ? '<div class="st ' + cls + '"' + cur + '>' + inner + '</div>' : /^step:/.test(g) ? '<button class="st ' + cls + '" data-step="' + g.slice(5) + '">' + inner + '</button>' : '<a class="st ' + cls + '" href="' + g + '">' + inner + '</a>';
+  return (i ? '<div class="bar"></div>' : '') + node;
 }).join('') + '</div>';
-
 export const empty = (ic, title, text, act) => '<div class="empty">' + icon(ic) + '<h3>' + esc(title) + '</h3><p>' + text + '</p>' + (act || '') + '</div>';
 
 /* ---- Bang truot phai: dong bang nut X, Esc hoac bam ra ngoai ---- */
