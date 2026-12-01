@@ -174,6 +174,15 @@ const hemis = (method, p, data) => {
   const clip = await pg.evaluate(() => navigator.clipboard.readText());
   ok(clip.split('\r\n').length > 3, 'sao chép bảng dán Excel được (' + clip.split('\r\n').length + ' dòng)');
   await pg.click('[data-unf="*"]');
+  /* bang mot chieu: bam o so (vd cot Khong duoc tinh) ra danh sach bai cua o (Tuan 02/12) */
+  if (await pg.locator('[data-scr="tonghop"] [data-blk="th.mot"].collapsed').count()) { await pg.click('[data-collapse="th.mot"]'); await pg.waitForTimeout(300); }
+  const o1 = pg.locator('[data-scr="tonghop"] [data-blk="th.mot"] td[data-o1]').last();
+  if (await o1.count()) {
+    const n1 = (await o1.innerText()).trim(); await o1.click(); await pg.waitForSelector('.drawer', { timeout: 5000 }).catch(() => {});
+    const sub = await pg.locator('.drawer').innerText().catch(() => '');
+    ok(new RegExp(n1 + ' bài').test(sub), 'bảng một chiều: bấm ô số ' + n1 + ' mở danh sách đúng ' + n1 + ' bài');
+    await pg.keyboard.press('Escape');
+  } else ok(false, 'bảng một chiều: không thấy ô số bấm được');
 
 
   /* cac buoc cho man HEMIS / Danh sach them o duoi */
