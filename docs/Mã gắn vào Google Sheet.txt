@@ -1,0 +1,149 @@
+/*
+ * Mã gắn vào Google Sheet dùng chung của Công cụ KHCN TLU → HEMIS (Phòng KHCN&HTQT, ĐH Thủy lợi).
+ * Cho công cụ đọc số liệu trong Sheet và ghi số liệu kèm tên người cập nhật.
+ * Không cần sửa gì trong mã này. Cách cài: xem mục "Đồng bộ chung" trong Cài đặt của công cụ.
+ *
+ * - Sheet NHAT_KY (tự tạo): mỗi lần cập nhật ghi một dòng: thời gian, người cập nhật, ô, nội dung, giá trị cũ, giá trị mới, nguồn.
+ * - Sheet DU_LIEU_CONG_CU (tự tạo): danh sách công cụ cần dùng chung (ví dụ đề tài nhập tay), không sửa tay.
+ * - Không bao giờ ghi đè ô có công thức. Ô đã bị người khác sửa trong lúc mình đang xem thì không ghi, báo lại cho công cụ.
+ */
+var PHIEN_BAN = 1;
+var NHAT_KY = 'NHAT_KY';
+var DU_LIEU = 'DU_LIEU_CONG_CU';
+var DO_DAI_O = 40000;
+
+function doGet(e) { return traVe_(xuLy_((e && e.parameter) || {})); }
+
+function doPost(e) {
+  var p;
+  try { p = JSON.parse(e.postData.contents); } catch (x) { return traVe_({ ok: false, msg: 'Dữ liệu gửi lên không đúng dạng.' }); }
+  return traVe_(xuLy_(p));
+}
+
+function traVe_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+function xuLy_(p) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    if (p.a === 'ping') return { ok: true, ver: PHIEN_BAN, ten: ss.getName(), url: ss.getUrl() };
+    if (p.a === 'read') {
+      var r = typeof p.r === 'string' ? JSON.parse(p.r || '[]') : (p.r || []);
+      return { ok: true, ver: PHIEN_BAN, ten: ss.getName(), url: ss.getUrl(), values: docO_(ss, r), log: nhatKyGanNhat_(ss, +p.n || 40), now: new Date() };
+    }
+    if (p.a === 'get') return { ok: true, item: layDuLieu_(ss, String(p.k || '')) };
+    if (p.a === 'write' || p.a === 'put') {
+      var ai = String(p.who || '').trim();
+      if (!ai) return { ok: false, msg: 'Thiếu tên người cập nhật.' };
+      var khoa = LockService.getScriptLock();
+      khoa.waitLock(20000);
+      try { return p.a === 'write' ? ghiO_(ss, p, ai) : ghiDuLieu_(ss, p, ai); } finally { khoa.releaseLock(); }
+    }
+    return { ok: false, msg: 'Lệnh không hợp lệ.' };
+  } catch (x) { return { ok: false, msg: String((x && x.message) || x) }; }
+}
+
+function docO_(ss, ds) {
+  var kq = {};
+  for (var i = 0; i < ds.length; i++) {
+    var sh = ss.getRange(ds[i]);
+    kq[ds[i]] = sh.getValues();
+  }
+  return kq;
+}
+
+function giong_(a, b) {
+  var ra = (a === null || a === undefined) ? '' : a, rb = (b === null || b === undefined) ? '' : b;
+  if (ra === '' || rb === '') return String(ra).trim() === String(rb).trim();
+  var na = Number(ra), nb = Number(rb);
+  if (!isNaN(na) && !isNaN(nb)) return Math.abs(na - nb) < 1e-9;
+  return String(ra).trim() === String(rb).trim();
+}
+
+function ghiO_(ss, p, ai) {
+  var cells = p.cells || [], xong = [], dung = [], log = soNhatKy_(ss), luc = new Date();
+  for (var i = 0; i < cells.length; i++) {
+    var c = cells[i], o = ss.getRange(c.r);
+    var ten = o.getSheet().getName();
+    if (ten === NHAT_KY || ten === DU_LIEU || o.getNumRows() !== 1 || o.getNumColumns() !== 1) { dung.push({ r: c.r, ly: 'Ô không được phép ghi.' }); continue; }
+    if (o.getFormula()) { dung.push({ r: c.r, ly: 'Ô có công thức, công cụ không ghi đè.' }); continue; }
+    var cu = o.getValue();
+    if (c.hasOwnProperty('old') && !giong_(cu, c.old)) { dung.push({ r: c.r, ly: 'Ô vừa được sửa ở nơi khác.', cur: cu }); continue; }
+    if (giong_(cu, c.v)) { xong.push(c.r); continue; }
+    o.setValue(c.v === null || c.v === undefined ? '' : c.v);
+    log.appendRow([luc, ai, c.r, c.label || '', cu, c.v, 'Công cụ']);
+    xong.push(c.r);
+  }
+  return { ok: true, xong: xong, dung: dung };
+}
+
+function soNhatKy_(ss) {
+  var s = ss.getSheetByName(NHAT_KY);
+  if (!s) {
+    s = ss.insertSheet(NHAT_KY);
+    s.appendRow(['Thời gian', 'Người cập nhật', 'Ô', 'Nội dung', 'Giá trị cũ', 'Giá trị mới', 'Nguồn']);
+    s.setFrozenRows(1);
+    s.getRange('A:A').setNumberFormat('HH:mm dd/MM/yyyy');
+  }
+  return s;
+}
+
+function nhatKyGanNhat_(ss, n) {
+  var s = ss.getSheetByName(NHAT_KY);
+  if (!s || s.getLastRow() < 2) return [];
+  var dau = Math.max(2, s.getLastRow() - n + 1), v = s.getRange(dau, 1, s.getLastRow() - dau + 1, 7).getValues(), kq = [];
+  for (var i = v.length - 1; i >= 0; i--) kq.push({ at: v[i][0], who: v[i][1], r: v[i][2], label: v[i][3], old: v[i][4], nw: v[i][5], src: v[i][6] });
+  return kq;
+}
+
+function soDuLieu_(ss) {
+  var s = ss.getSheetByName(DU_LIEU);
+  if (!s) { s = ss.insertSheet(DU_LIEU); s.appendRow(['Khoá', 'Phiên bản', 'Người cập nhật', 'Thời gian', 'Nội dung (không sửa tay)']); s.setFrozenRows(1); }
+  return s;
+}
+
+function timDong_(s, k) {
+  if (s.getLastRow() < 2) return 0;
+  var v = s.getRange(2, 1, s.getLastRow() - 1, 1).getValues();
+  for (var i = 0; i < v.length; i++) if (String(v[i][0]) === k) return i + 2;
+  return 0;
+}
+
+function layDuLieu_(ss, k) {
+  var s = ss.getSheetByName(DU_LIEU);
+  if (!s || !k) return null;
+  var d = timDong_(s, k);
+  if (!d) return null;
+  var w = Math.max(5, s.getLastColumn()), v = s.getRange(d, 1, 1, w).getValues()[0], j = '';
+  for (var i = 4; i < v.length; i++) j += String(v[i] === null ? '' : v[i]);
+  return { k: k, ver: +v[1] || 0, who: v[2], at: v[3], j: j };
+}
+
+function ghiDuLieu_(ss, p, ai) {
+  var k = String(p.k || ''), j = String(p.j || '');
+  if (!/^[a-z0-9._-]{1,40}$/i.test(k)) return { ok: false, msg: 'Khoá dữ liệu không hợp lệ.' };
+  var s = soDuLieu_(ss), d = timDong_(s, k), cu = d ? layDuLieu_(ss, k) : null, verCu = cu ? cu.ver : 0;
+  if (p.hasOwnProperty('base') && +p.base !== verCu) return { ok: false, conflict: true, item: cu, msg: 'Máy khác vừa cập nhật.' };
+  if (!d) { d = Math.max(2, s.getLastRow() + 1); }
+  var w = Math.max(5, s.getLastColumn());
+  s.getRange(d, 1, 1, w).clearContent();
+  var o = [k, verCu + 1, ai, new Date()];
+  for (var i = 0; i < j.length; i += DO_DAI_O) o.push(j.substr(i, DO_DAI_O));
+  if (o.length === 4) o.push('');
+  s.getRange(d, 5, 1, o.length - 4).setNumberFormat('@');
+  s.getRange(d, 1, 1, o.length).setValues([o]);
+  soNhatKy_(ss).appendRow([new Date(), ai, DU_LIEU + ':' + k, p.label || '', 'phiên bản ' + verCu, 'phiên bản ' + (verCu + 1), 'Công cụ']);
+  return { ok: true, ver: verCu + 1 };
+}
+
+/* Ghi nhật ký khi có người sửa trực tiếp trên Sheet (Google tự chạy hàm này). */
+function onEdit(e) {
+  try {
+    if (!e || !e.range) return;
+    var sh = e.range.getSheet(), ten = sh.getName();
+    if (ten === NHAT_KY || ten === DU_LIEU) return;
+    var ai = '';
+    try { ai = (e.user && e.user.getEmail && e.user.getEmail()) || ''; } catch (x) {}
+    var mot = e.range.getNumRows() === 1 && e.range.getNumColumns() === 1;
+    soNhatKy_(e.source).appendRow([new Date(), ai || 'Sửa trực tiếp trên Sheet', ten + '!' + e.range.getA1Notation(), '', mot ? (e.oldValue === undefined ? '' : e.oldValue) : '', mot ? (e.value === undefined ? e.range.getValue() : e.value) : '(nhiều ô)', 'Google Sheet']);
+  } catch (x) {}
+}

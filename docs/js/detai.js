@@ -17,6 +17,7 @@ import * as B from './bridge.js';
 import * as S from './store.js';
 import { D, emit, loadNv, HEMIS_BASE } from './data.js';
 import { pref, setPref } from './store.js';
+import * as DB from './dongbo.js';
 
 const API = HEMIS_BASE + 'KHCN_NHIEM_VU_KHCN', MAXR = 500, TODAY = new Date().toISOString().slice(0, 10), CY = new Date().getFullYear();
 const CAP = { '01': 'Quốc gia', '02': 'Bộ', '03': 'Tỉnh/TP', '04': 'Cơ sở', '05': 'Khác' };
@@ -40,7 +41,30 @@ let ctx = null, tab = 'them', yr = String(pref('dt.year', CY)), run = null, load
 let qd = [], tay = [], loaitru = [], chon = {}, tmp = {};
 const sel = new Map(), done = new Map();
 const going = () => !!(run && run.on);
-const save = () => Promise.all([S.set('nv.qd', qd), S.set('nv.tay', tay), S.set('nv.loaitru', loaitru), S.set('nv.chon', chon)]);
+const saveLocal = () => Promise.all([S.set('nv.qd', qd), S.set('nv.tay', tay), S.set('nv.loaitru', loaitru), S.set('nv.chon', chon)]);
+const save = () => saveLocal().then(push);
+/* Dung chung qua Google Sheet: QD giao, nhap tay, loai tru, chu quan da chon. Ban moi nhat thang; xung dot thi lay ban tren Sheet va bao lam lai. */
+let syncVer = pref('dt.syncVer', null), syncInfo = null, pullT = 0;
+const setVer = v => { syncVer = v; setPref('dt.syncVer', v); };
+async function push() {
+  if (!DB.connected()) return;
+  try {
+    const r = await DB.putData('detai', { qd, tay, loaitru, chon }, syncVer == null ? 0 : syncVer, 'Danh sách đề tài nhập tay');
+    if (r.conflict) { toast('Máy khác vừa sửa danh sách đề tài. Đã tải bản mới nhất, anh/chị xem lại rồi làm lại thao tác vừa rồi.', 'err'); setVer(null); await pull(); return; }
+    setVer(r.ver); syncInfo = { who: DB.who(), at: new Date().toISOString(), ver: r.ver };
+  } catch (x) { toast('Đã lưu trên máy, chưa lưu lên Google Sheet: ' + x.message, 'err'); }
+}
+async function pull(quiet) {
+  if (!DB.connected()) return;
+  pullT = Date.now();
+  try {
+    const it = await DB.getData('detai');
+    if (!it) { if (qd.length || tay.length || loaitru.length || Object.keys(chon).length) { setVer(0); await push(); } return; }
+    syncInfo = it;
+    if (it.ver !== syncVer) { const o = JSON.parse(it.j || '{}'); qd = o.qd || []; tay = o.tay || []; loaitru = o.loaitru || []; chon = o.chon || {}; await saveLocal(); setVer(it.ver); emit('detai'); }
+    if (ctx) ctx.render();
+  } catch (x) { if (!quiet) toast(x.message, 'err'); }
+}
 const itemKey = (ma, ten) => norm(ma) || 't:' + norm(ten);
 const exKey = s => /^t:/.test(s) ? s : norm(s);
 const d10 = v => String(v || '').slice(0, 10);
@@ -321,7 +345,8 @@ export default {
   sub() {
     if (!D.nv) return 'Đề tài · đang so với HEMIS';
     const W = wantAll(), c = s => W.filter(x => x.src === s).length, Dt = D.detai && D.detai.y === +yr;
-    return W.length + ' đề tài trong phạm vi năm ' + yr + ' (KHCN ' + c('KHCN') + ' · QĐ giao ' + c('QĐ giao') + ' · nhập tay ' + c('Nhập tay') + ')' + (Dt ? ' · quét lúc ' + fmtTime(D.detai.at) : ' · chưa quét KHCN năm ' + yr);
+    return W.length + ' đề tài trong phạm vi năm ' + yr + ' (KHCN ' + c('KHCN') + ' · QĐ giao ' + c('QĐ giao') + ' · nhập tay ' + c('Nhập tay') + ')' + (Dt ? ' · quét lúc ' + fmtTime(D.detai.at) : ' · chưa quét KHCN năm ' + yr) +
+      (DB.connected() ? ' · danh sách nhập tay dùng chung' + (syncInfo && syncInfo.who ? ' (' + syncInfo.who + ' cập nhật lúc ' + DB.when(syncInfo.at) + ')' : '') : '');
   },
   init(c) {
     ctx = c;
@@ -329,7 +354,9 @@ export default {
     regBlk('dt.tk', { scr: 'day.detai', title: 'Thống kê đề tài', render: c.render, xlsx: xTk });
     Promise.all([S.get('nv.qd'), S.get('nv.tay'), S.get('nv.loaitru'), S.get('nv.chon'), S.get('data.detai'), S.get('data.nv')]).then(([a, b, l, ch, dt, nv]) => {
       qd = a || []; tay = b || []; loaitru = l || []; chon = ch || {}; if (!D.detai && dt) D.detai = dt; if (!D.nv && nv) D.nv = nv; loaded = true; c.render();
+      pull(true);
     });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && loaded && Date.now() - pullT > 60000) pull(true); });
   },
   async onClick(e) {
     const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; ctx.render(); return; }
