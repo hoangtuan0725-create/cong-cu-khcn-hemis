@@ -299,3 +299,15 @@ button.sel { cursor: pointer }
 .pk .pkh { font-size: 12px; color: var(--muted); padding: 8px 8px 2px }
 .pk .pkb { width: 100%; justify-content: space-between }
 textarea.inp { padding: 8px 10px; min-height: 80px; resize: vertical }
+/* Cài đặt: đồng bộ chung */
+.fld { display: flex; flex-direction: column; gap: 6px; padding: 10px 0 }
+.fld .row { display: flex; gap: 8px; flex-wrap: wrap }
+.fld .row .inp { flex: 1; min-width: 220px }
+.howto { border-top: 1px solid var(--line); padding: 10px 0 4px }
+.howto summary { cursor: pointer; color: var(--pri); font-weight: 500 }
+.howto ol { padding-left: 20px; margin: 8px 0 0; line-height: 1.8 }
+.howto .btn.sm { min-height: 28px; vertical-align: middle }
+.syncbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-bottom: 12px }
+.syncbar .ic { color: var(--ok) } .syncbar.off .ic { color: var(--faint) }
+.ro { font-variant-numeric: tabular-nums }
+.logl { list-style: none; padding: 0; margin: 0 } .logl li { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px } .logl b { color: var(--text) }
