@@ -22,7 +22,14 @@ const run = async msg => {
   await need();
   const r = await call(msg);
   if (!r || r.err === 'NOEXT') { extOk = null; throw new BridgeError(NOEXT, 'noext'); }
-  if (!r.ok) throw new BridgeError(r.err || 'Lỗi không rõ');
+  if (!r.ok) {
+    /* Chrome khong cho chay lenh trong tab: tab dang o trang dang nhap (khac dia chi), trang loi mang, hoac dang tai do */
+    if (/Cannot access contents|must request permission|No tab with id|Frame with ID|cannot be scripted|error page/i.test(r.err || '')) {
+      const site = msg.site || msg.type, H = site === 'hemis';
+      throw new BridgeError('Không đọc được tab ' + (H ? 'HEMIS' : 'KHCN') + ': tab đang ở trang đăng nhập, trang báo lỗi hoặc chưa tải xong. Mở tab ' + (H ? 'hemis-cms.moet.gov.vn' : 'khcn.tlu.edu.vn') + ', đăng nhập (hoặc bấm F5 ở tab đó) cho đến khi thấy trang ' + (H ? 'HEMIS' : 'KHCN') + ' bình thường, rồi thử lại. Nếu tab đã bình thường mà vẫn lỗi: vào chrome://extensions → Details của tiện ích → Site access chọn \"On specific sites\" (hoặc \"On all sites\").', H ? 'login-hemis' : 'login-khcn');
+    }
+    throw new BridgeError(r.err || 'Lỗi không rõ');
+  }
   return r.data;
 };
 
