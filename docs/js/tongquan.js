@@ -33,6 +33,8 @@ const bbYear = y => {
 const kStat = (id, y) => { const k = kind(id); return k && k.year === y ? k.stat() : null; };
 
 const statCard = (title, ic, s, unit, note) => {
+  /* da quet nhung chua doi chieu duoc (vd KHCN chua doc ra so bang) ma HEMIS da co: hien so tren HEMIS */
+  if (s && !s.total && s.hemis) return '<div class="card stat c-pri"><div class="k">' + icon(ic) + title + '</div><div class="v">' + s.hemis.toLocaleString('vi-VN') + '</div><div class="h">' + unit + ' đang có trên HEMIS · chưa đối chiếu được với KHCN</div></div>';
   if (!s || !s.total) return '<div class="card stat"><div class="k">' + icon(ic) + title + '</div><div class="v muted">—</div><div class="h">' + (s ? 'Đã quét, chưa có mục hợp lệ trong năm (xem Đẩy HEMIS)' : note) + '</div></div>';
   const p = pct(s.on, s.total), t = tone(p);
   return '<div class="card stat c-' + t + '"><div class="k">' + icon(ic) + title + '</div><div class="v">' + p + '%</div><div class="meter" style="margin:6px 0 0"><span class="' + t + '" style="width:' + p + '%"></span></div><div class="h">' + s.on.toLocaleString('vi-VN') + ' / ' + s.total.toLocaleString('vi-VN') + ' ' + unit + '</div></div>';

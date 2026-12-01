@@ -32,7 +32,7 @@ const FM = { so: 'sO_BANG', loai: 'loaI_GIAI_PHAP', ten: 'teN_GIAI_PHAP', don: '
 const FL = { so: 'Số bằng', loai: 'Loại', ten: 'Tên', don: 'Số đơn', ngayDon: 'Ngày nộp đơn', qd: 'Số QĐ', ngay: 'Ngày cấp', nam: 'Năm cấp', chu: 'Chủ bằng', tg: 'Tác giả', noiCap: 'Nơi cấp' };
 const CMP = ['so', 'loai', 'ten', 'don', 'ngayDon', 'qd', 'ngay', 'nam', 'chu', 'tg', 'noiCap'];
 const FIELDS = ['so', 'loai', 'ten', 'don', 'ngayDon', 'qd', 'ngay', 'nam', 'chu', 'dia', 'tg', 'noiCap'];
-const TABS = { them: 'Thêm', sua: 'Sửa', boqua: 'Bỏ qua', khop: 'Đã khớp' };
+const TABS = { them: 'Thêm', sua: 'Sửa', boqua: 'Bỏ qua', khop: 'Đã khớp', lone: 'Chỉ có trên HEMIS' };
 const CUC = 'Cục Sở hữu trí tuệ';
 
 let ctx = null, tab = 'them', yr = String(pref('tt.year', CY)), run = null, loaded = false, excel = null, memo = null;
@@ -214,6 +214,9 @@ const compute = () => {
     const c = cur(h), diffs = CMP.filter(f => it[f] !== '' && it[f] != null && it[f] !== 0 && !same(f, c[f], it[f]));
     rows.push(diffs.length ? { k: 's:' + h.id, act: 'sua', it, h, diffs, c } : { k: 'h:' + h.id, act: 'khop', it, h });
   });
+  /* bang tren HEMIS cap trong nam nhung khong khop muc nao cua KHCN/Excel (vd Cowork da day tu Excel): van hien, khong xoa (Tuan 02/12) */
+  const yOf = h => +String(h.naM_DUOC_CAP_BANG || '').slice(0, 4) || +(String(h.ngaY_CAP || '').match(/\d{4}/) || [])[0] || 0;
+  H.forEach(h => { if (used.has(h.id) || yOf(h) !== Y) return; const c = cur(h); rows.push({ k: 'l:' + h.id, act: 'lone', h, it: { k: 'l:' + h.id, so: c.so || h.mA_GIAI_PHAP, ten: c.ten, loai: String(c.loai || '').padStart(2, '0'), ngay: c.ngay, chu: c.chu, tg: c.tg, src: 'HEMIS', warn: [], parts: [] } }); });
   rows.sort((a, b) => String(a.it.ngay).localeCompare(String(b.it.ngay)) || String(a.it.so).localeCompare(String(b.it.so)));
   const C = { rows, n, nSc: rows.filter(r => r.act !== 'boqua' && r.it.loai === '01').length, nGp: rows.filter(r => r.act !== 'boqua' && r.it.loai === '02').length, nHemis: H.filter(h => +h.naM_DUOC_CAP_BANG === Y).length };
   memo = { h: H, y: yr, C }; return C;
@@ -237,13 +240,14 @@ const rowHtml = r => {
   if (r.act === 'sua') return '<tr data-k="' + esc(r.k) + '">' + ck(r) + so + nm + '<td>' + r.diffs.map(f => '<div><span class="muted">' + FL[f] + ':</span> <span class="was">' + esc(shown(f, r.c[f]) || '(trống)') + '</span> ' + icon('right') + ' <span class="will">' + esc(shown(f, it[f])) + '</span></div>').join('') + '</td><td class="nowrap">' + esc(it.src) + '</td><td>' + pills(it, resCell(r)) + '</td></tr>';
   return '<tr data-k="' + esc(r.k) + '">' + (r.act === 'them' ? ck(r) : '') + so + nm + lo + '<td class="nowrap">' + vnDate(it.ngay) + '</td><td class="nowrap">' + esc(it.src) + '</td><td>' + pills(it, resCell(r)) + '</td></tr>';
 };
-const HEAD = { them: ['', 'Số bằng', 'Giải pháp', 'Loại', 'Ngày cấp', 'Nguồn', 'Lưu ý'], sua: ['', 'Số bằng', 'Giải pháp', 'Thay đổi', 'Nguồn', 'Lưu ý'], boqua: ['Số bằng', 'Giải pháp', 'Nguồn', 'Lý do'], khop: ['Số bằng', 'Giải pháp', 'Loại', 'Ngày cấp', 'Nguồn', 'Lưu ý'] };
+const HEAD = { them: ['', 'Số bằng', 'Giải pháp', 'Loại', 'Ngày cấp', 'Nguồn', 'Lưu ý'], sua: ['', 'Số bằng', 'Giải pháp', 'Thay đổi', 'Nguồn', 'Lưu ý'], boqua: ['Số bằng', 'Giải pháp', 'Nguồn', 'Lý do'], lone: ['Số bằng', 'Giải pháp', 'Loại', 'Ngày cấp', 'Nguồn', 'Lưu ý'], khop: ['Số bằng', 'Giải pháp', 'Loại', 'Ngày cấp', 'Nguồn', 'Lưu ý'] };
 const table = C => {
   const L = tab_(C), H = HEAD[tab];
   const th = H.map((t, i) => i === 0 && t === '' ? '<th class="ck"><input type="checkbox" data-all aria-label="Chọn tất cả"' + (L.some(r => canTick(r) && !isOn(r)) ? '' : ' checked') + (going() ? ' disabled' : '') + '></th>' : '<th' + (t === 'Giải pháp' ? ' style="width:40%"' : '') + '>' + t + '</th>').join('');
   return '<div class="tw"><table class="tbl"><thead><tr>' + th + '</tr></thead><tbody>' + (L.length ? L.slice(0, MAXR).map(rowHtml).join('') : '<tr><td colspan="' + H.length + '">' + empty('check', 'Không có mục nào', '') + '</td></tr>') + '</tbody></table></div>' +
     (L.length > MAXR ? '<div class="more">Đang hiện ' + MAXR + '/' + L.length + '. Mục được tick đều sẽ chạy. Bấm biểu tượng Excel để xem đủ.</div>' : '') +
-    (tab === 'them' ? '<div class="more">Mục có lưu ý “Chủ bằng không phải TLU” không tick sẵn. Công cụ không xoá tài sản trí tuệ trên HEMIS.</div>' : '');
+    (tab === 'them' ? '<div class="more">Mục có lưu ý “Chủ bằng không phải TLU” không tick sẵn. Công cụ không xoá tài sản trí tuệ trên HEMIS.</div>' : '') +
+    (tab === 'lone' ? '<div class="more">Bằng cấp năm ' + esc(yr) + ' đang có trên HEMIS nhưng chưa khớp bằng nào của KHCN hoặc Excel SHTT (ví dụ đã đẩy từ Excel trước đây). Kiểm tra lại số bằng trên KHCN; công cụ không xoá.</div>' : '');
 };
 const split = L => { const a = L.filter(r => r.loai === '01' && !r.other).length, b = L.filter(r => r.loai === '02' && !r.other).length, c = L.filter(r => r.other).length; return 'sáng chế ' + a + ' · GPHI ' + b + (c ? ' · xếp loại khác ' + c : ''); };
 const khp = r => r.it.parts.find(p => p.src === 'KHCN'), exp = r => r.it.parts.find(p => p.src === 'Excel');
@@ -307,7 +311,7 @@ export default {
   setYear(y) { yr = String(y); setPref('tt.year', +yr); sel.clear(); inval(); },
   scan: () => quet(),
   get year() { return +yr; },
-  stat() { const C = compute(); if (!C) return null; const n = a => C.rows.filter(r => r.act === a).length; return { on: n('sua') + n('khop'), total: n('them') + n('sua') + n('khop'), y: +yr }; },
+  stat() { const C = compute(); if (!C) return null; const n = a => C.rows.filter(r => r.act === a).length; return { on: n('sua') + n('khop'), total: n('them') + n('sua') + n('khop'), hemis: n('sua') + n('khop') + n('lone'), y: +yr }; },
   /* buoc 2 Kiem tra: bang can xem lai truoc khi day */
   checks() {
     const C = compute(); if (!C) return null;

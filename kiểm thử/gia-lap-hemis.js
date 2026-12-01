@@ -314,6 +314,7 @@ wb.save(sys.argv[1])`, fx]);
   ok(await pg.locator(DT + ' [data-blk="tt.bang"] [data-ck]').count() === 0, 'tab Bỏ qua không có ô tick');
   ok(/Đơn chưa thành bằng/.test(bq) && /Chưa có số bằng thử/.test(bq) && /Ngoài năm 2026/.test(bq) && (bq.match(/nhập nhầm loại/g) || []).length === 2, 'tab Bỏ qua: đơn ký số, chưa có số bằng, ngoài năm, 2 bản ghi KHCN nhập nhầm loại');
   ok(!(await pg.locator(DT + ' [data-tab="xoa"]').count()), 'không có tab Xoá');
+  ok(await pg.locator(DT + ' [data-tab="lone"]').count() === 1 && /Chỉ có trên HEMIS \(\d+\)/.test(await pg.locator(DT + ' [data-tab="lone"]').innerText()), 'có tab "Chỉ có trên HEMIS" cho bằng trên HEMIS chưa khớp KHCN/Excel');
   await ttTab('them');
   const wt = writes.length, hn = tstt.length;
   await pg.click(DT + ' [data-run]'); await pg.waitForSelector('dialog[open]');
