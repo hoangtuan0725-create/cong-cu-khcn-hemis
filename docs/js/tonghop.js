@@ -174,7 +174,9 @@ const oneHtml = () => {
   const G = comp(F1.spec), role = G.role;
   const Ls = D.stats.arts.filter(a => artOK(a, G));
   const gb = one.gb, cm = one.cm, T = new Map();
-  const addT = (key, a, w) => { let r = T.get(key); if (!r) { r = { tot: 0, c: {}, q: {} }; T.set(key, r); } r.tot += w; r.c[a.grp] = (r.c[a.grp] || 0) + w; if (a.grp === 'WoS/Scopus' && /^Q\d/.test(a.q)) r.q[a.q] = (r.q[a.q] || 0) + w; };
+  const addT = (key, a, w) => { let r = T.get(key); if (!r) { r = { tot: 0, c: {}, q: {}, L: Array.from({ length: 8 }, () => new Set()) }; T.set(key, r); } r.tot += w; r.c[a.grp] = (r.c[a.grp] || 0) + w; if (a.grp === 'WoS/Scopus' && /^Q\d/.test(a.q)) r.q[a.q] = (r.q[a.q] || 0) + w;
+    /* bai cua tung o: 0 tong, 1 WoS/Scopus, 2-5 Q1-Q4, 6 trong nuoc duoc tinh, 7 khong duoc tinh (gom khong ro loai) */
+    r.L[0].add(a); if (a.grp === 'WoS/Scopus') { r.L[1].add(a); const qi = ['Q1', 'Q2', 'Q3', 'Q4'].indexOf(a.q); if (qi >= 0) r.L[2 + qi].add(a); } else if (a.grp === 'Trong nước được tính') r.L[6].add(a); else r.L[7].add(a); };
   Ls.forEach(a => {
     if (gb === 'khoa' || gb === 'bm' || gb === 'cb') {
       const kf = x => gb === 'khoa' ? x.khoa : gb === 'bm' ? x.bm + ' (' + x.khoa + ')' : x.n + (x.u ? ' <' + x.u + '>' : '') + ' – ' + x.khoa;
@@ -186,6 +188,7 @@ const oneHtml = () => {
   const rowsT = [...T.entries()].sort((x, y) => y[1].tot - x[1].tot);
   const hdr = [GB.find(g => g[0] === gb)[1], 'Tổng', 'WoS/Scopus', 'trong đó Q1', 'Q2', 'Q3', 'Q4', 'Trong nước được tính', 'Không được tính'];
   const tab = rowsT.map(([k, r]) => [k, r.tot, r.c['WoS/Scopus'] || 0, r.q.Q1 || 0, r.q.Q2 || 0, r.q.Q3 || 0, r.q.Q4 || 0, r.c['Trong nước được tính'] || 0, (r.c['Không được tính'] || 0) + (r.c['Không rõ loại'] || 0)]);
+  one.rows = rowsT; one.hdr = hdr;
   one.lines = [hdr].concat(tab.map(r => [r[0]].concat(r.slice(1).map(v => Math.round(v * 100) / 100))));
   const sumU = rowsT.reduce((s, r) => s + r[1].tot, 0);
   const sel = (k, list, cur) => '<label class="sel">' + (k === 'gb' ? 'Nhóm theo' : 'Cách tính') + ' <select data-one="' + k + '">' + list.map(([v, t]) => '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select></label>';
@@ -194,7 +197,7 @@ const oneHtml = () => {
     '<div class="pvinfo"><span><b>' + Ls.length.toLocaleString('vi-VN') + '</b> bài sau khi lọc · WoS/Scopus ' + Ls.filter(a => a.grp === 'WoS/Scopus').length + ' · Trong nước được tính ' + Ls.filter(a => a.grp === 'Trong nước được tính').length + '</span>' +
     (['khoa', 'bm', 'cb'].includes(gb) && cm === 'whole' && sumU > Ls.length ? '<span>Cộng các dòng = ' + n2(sumU) + ' lớn hơn ' + Ls.length + ' vì một bài có tác giả ở nhiều đơn vị được tính cho mỗi đơn vị.</span>' : '') + '</div>' +
     '<div class="tw" style="max-height:480px"><table class="tbl"><thead><tr>' + hdr.map((x, i) => '<th' + (i ? ' class="num"' : '') + '>' + esc(x) + '</th>').join('') + '</tr></thead><tbody>' +
-    tab.slice(0, 2000).map(r => '<tr><td>' + esc(r[0]) + '</td>' + r.slice(1).map(v => '<td class="num' + (v ? '' : ' z') + '">' + n2(v) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+    tab.slice(0, 2000).map((r, ri) => '<tr><td>' + esc(r[0]) + '</td>' + r.slice(1).map((v, ci) => '<td class="num' + (v ? ' cell" tabindex="0" data-o1="' + ri + '|' + ci + '" title="Bấm để xem danh sách bài' : ' z') + '">' + n2(v) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
 };
 
 /* ===== Muc tu chon (mau) ===== */
@@ -344,8 +347,9 @@ const scr = {
       if (t.closest('[data-open-all]')) { CL = new Set(); return renderPivot(false); }
       if (t.closest('[data-fold]') && LR) { CL = new Set(LR.flat.filter(f => f.lvl === 0 && f.hk).map(f => f.rk)); return renderPivot(false); }
       const c = t.closest('td[data-c]'); if (c) openCell(c);
+      const o = t.closest('td[data-o1]'); if (o) openOne(o);
     });
-    el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('td[data-c]')) openCell(e.target); });
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('td[data-c]')) openCell(e.target); if (e.key === 'Enter' && e.target.matches('td[data-o1]')) openOne(e.target); });
     /* mo lan dau: du lieu cu qua 1 gio thi tu cap nhat ngam */
     const r = pref('range', null);
     if (D.stats && r && Date.now() - D.stats.at > 3600e3) setTimeout(() => load(r[0], r[1], false), 300);
@@ -380,6 +384,12 @@ function renderPivot(recalc = true) {
   const ch = $('[data-chips]', root); const c = chipsHtml(FP); ch.innerHTML = c; ch.hidden = !c;
   if (recalc) pvCalc();
   const r = pvTable(); out.innerHTML = r.table; $('[data-pvinfo]', root).innerHTML = r.info;
+}
+/* bang mot chieu: bam o so ra danh sach bai cua o do */
+function openOne(c) {
+  const [ri, ci] = c.dataset.o1.split('|').map(Number), r = one.rows && one.rows[ri]; if (!r) return;
+  const list = [...r[1].L[ci]]; if (!list.length) return;
+  drill(r[0] + ' · ' + one.hdr[ci + 1], list);
 }
 function openCell(c) {
   if (!LR || !LR.cells) return;
